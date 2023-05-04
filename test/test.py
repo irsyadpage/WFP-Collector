@@ -46,10 +46,10 @@ DUMPCAP_TESTING_SECONDS = 10
 # Minimum apps version
 MIN_VER = {
     'python3.minor': 10,
-    'pip.major': 20,
-    'firefox.major': 109,
+    'pip.major': 22,
+    'firefox.major': 112,
     'torBrowser.major': 12,
-    'geckodriver.minor': 32
+    'geckodriver.minor': 33
 }
 
 
@@ -111,7 +111,7 @@ def check_required_system_applications():
         aptCache['wireshark']
     except KeyError:
         proceed = False
-        print("ERROR_MISSING_APPLICATION: Xvfb\nPlease install it using: sudo apt install wireshark")
+        print("ERROR_MISSING_APPLICATION: Wireshark\nPlease install it using: sudo apt install wireshark")
 
     return proceed
 
@@ -228,6 +228,11 @@ def check_required_packages():
     if proceed == False:
         print("To fix the error(s) please execute: pip install -r requirements.txt")
 
+    # Check tldextract package to initiate TLD list caching
+    import tldextract
+    if tldextract.extract('https://www.google.co.uk/').suffix != 'co.uk':
+        print("ERROR_PYTHON_PACKAGE_TEST: tldextract")
+
     return proceed
 
 
@@ -340,8 +345,15 @@ def test_crawler_activity():
     """ Test the main crawler activity """
 
     try:
-        command = 'python3 "{}" -l {} -vd "{}" -op "{}" -up "{}" -t'.format(os.path.join(
-            CRAWLER_PATH, 'run.py'), TEST_LABEL, VISIT_DATABASE_PATH, CRAWLER_OUTPUT_PATH, config.cloud.uploadPath)
+
+        
+        command = 'python3 "{}" -l {} -vd "{}" -op "{}" -t'.format(os.path.join(
+            CRAWLER_PATH, 'run.py'), TEST_LABEL, VISIT_DATABASE_PATH, CRAWLER_OUTPUT_PATH)
+        
+        # Attach cloud upload
+        if config.cloud.enable == True:
+            command += ' -up "{}"'.format(config.cloud.uploadPath)
+            
         print("[CRAWLING_TEST_COMMAND]", command, "\n")
 
         exitCode = os.system(command)
