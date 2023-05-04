@@ -1,7 +1,8 @@
-psutil==5.9.4
+psutil==5.9.5
 pyvirtualdisplay==3.0
 scapy==2.5.0
-selenium==4.7.2
+selenium==4.9.0
 stem==1.8.1
 tbselenium==0.6.3
 tinydb==4.7.1
+tldextract==3.4.1
