@@ -83,11 +83,11 @@ def notify_crawler_ended(crawlingInfo: const.crawlingInfo):
         progressPercentage = 0
 
     # Calculate percentages
-    completedPercentage = round(crawlingInfo.visitCounter[const.visitStatus.COMPLETED] / crawlingInfo.visitCounter['TOTAL'] * 100, 1)
+    succeedPercentage = round(crawlingInfo.visitCounter[const.visitStatus.SUCCEED] / crawlingInfo.visitCounter['TOTAL'] * 100, 1)
     failedPercentage = round(crawlingInfo.visitCounter[const.visitStatus.FAILED] / crawlingInfo.visitCounter['TOTAL'] * 100, 1)
 
     # Build notification message
-    message = "{} | {} | {}{}\n{}: {}/{} ({}%)\n--------------------\nTotal Visit: {}\nCompleted: {} ({}%)\nFailed: {} ({}%)".format(crawlingInfo.hostname,
+    message = "{} | {} | {}{}\n{}: {}/{} ({}%)\n--------------------\nTotal Visit: {}\nSucceed: {} ({}%)\nFailed: {} ({}%)".format(crawlingInfo.hostname,
                                                                    crawlingInfo.label,
                                                                    crawlingInfo.lastUpdate,
                                                                    repeatFailed,
@@ -96,8 +96,8 @@ def notify_crawler_ended(crawlingInfo: const.crawlingInfo):
                                                                    crawlingInfo.visitAvailable,
                                                                    progressPercentage,
                                                                    crawlingInfo.visitCounter['TOTAL'],
-                                                                   crawlingInfo.visitCounter[const.visitStatus.COMPLETED],
-                                                                   completedPercentage,
+                                                                   crawlingInfo.visitCounter[const.visitStatus.SUCCEED],
+                                                                   succeedPercentage,
                                                                    crawlingInfo.visitCounter[const.visitStatus.FAILED],
                                                                    failedPercentage )
 

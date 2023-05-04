@@ -185,7 +185,7 @@ def execute_webpage_visit_activity(visitData, shareDict):
         shareDict[const.share.DATA] = visitData
 
         # -> Update webpage visit status
-        shareDict[const.share.STATUS] = const.crawlingStatus.COMPLETED
+        shareDict[const.share.STATUS] = const.crawlingStatus.SUCCEED
 
     except ErrorFound as error:  # Catch error that explicitly raised
         LOG.error('[VISIT_ERROR]', exc_info=True)
@@ -317,7 +317,7 @@ def manage_crawling_activity():
                 aliveApplicationCounter = kill_alive_process()
 
                 # -> Check for unexpected alive application when the crawlingStatus supposed to be completed
-                if shareDict[const.share.STATUS] == const.crawlingStatus.COMPLETED:
+                if shareDict[const.share.STATUS] == const.crawlingStatus.SUCCEED:
                     # Check for alive application
                     if aliveApplicationCounter > 0:  # There is alive application
                         LOG.warning('[VISIT_UNSTABLE] -> Alive application: ' + str(aliveApplicationCounter))
@@ -332,8 +332,8 @@ def manage_crawling_activity():
 
                 # Phase 3 - Filter and Validate Collected Data ################################################################################
 
-                # -> Proceed only on completed visit
-                if shareDict[const.share.STATUS] == const.crawlingStatus.COMPLETED:
+                # -> Proceed only on successful visit
+                if shareDict[const.share.STATUS] == const.crawlingStatus.SUCCEED:
                     try:
                         # -> Copy shareDict so it is mutable without sync: https://docs.python.org/3/library/multiprocessing.html#proxy-objects
                         visitData = copy.deepcopy(shareDict[const.share.DATA])
@@ -413,7 +413,7 @@ def manage_crawling_activity():
                     process_collected_file(LOG, shareDict[const.share.PATH]['ssFull'],
                                            config.data.screenshotFull, shareDict[const.share.STATUS])
                     # -> Get failed cause if visit failed (before post-process the .visit.log file)
-                    if shareDict[const.share.STATUS] != const.crawlingStatus.COMPLETED:
+                    if shareDict[const.share.STATUS] != const.crawlingStatus.SUCCEED:
                         # Get failed cause if available
                         if const.share.CAUSE in shareDict:
                             visitData['failed'] = shareDict[const.share.CAUSE]
@@ -433,9 +433,9 @@ def manage_crawling_activity():
 
                 LOG.info('[UPDATE_DATABASE]')
                 # -> Check the crawling activity status
-                if shareDict[const.share.STATUS] == const.crawlingStatus.COMPLETED:  # Webpage visit activity is completed
+                if shareDict[const.share.STATUS] == const.crawlingStatus.SUCCEED:  # Webpage visit activity is successful
                     LOG.info('[VISIT_FINISHED]')
-                    database.update({'status': const.visitStatus.COMPLETED}, query.name == visitData['name'])
+                    database.update({'status': const.visitStatus.SUCCEED}, query.name == visitData['name'])
 
                 else:  # Webpage visit activity failed
                     LOG.warning('[VISIT_FAILED]')

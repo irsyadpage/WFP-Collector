@@ -1,6 +1,6 @@
 # WFP-Collector: Database
 Crawling activity requires a visit database to start data collection. A visit database is a JSON file built using [TinyDB](https://tinydb.readthedocs.io/en/latest/). This database contain a list of visit items for the crawling activity. Each visit item contains the following properties:
-* `status` – The status of this visit item. Possible value: PENDING, COMPLETED, FAILED.
+* `status` – The status of this visit item. Possible value: PENDING, SUCCEED, FAILED.
 * `name` – The visit name which will be used as the collected filename's prefix.
 * `mode` – The browsing mode: DESKTOP, MOBILE, TABLET.
 * `url` – The webpage URL (must include 'https://' or 'http://') to be browsed by the Tor Browser.

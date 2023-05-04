@@ -109,7 +109,7 @@ def read_visit_database(database, query, getVisitData=False):
     """ Get all visit data and count from database """
     visitCounter = {
         const.visitStatus.PENDING: database.count(query.status == const.visitStatus.PENDING),
-        const.visitStatus.COMPLETED: database.count(query.status == const.visitStatus.COMPLETED),
+        const.visitStatus.SUCCEED: database.count(query.status == const.visitStatus.SUCCEED),
         const.visitStatus.FAILED: database.count(query.status == const.visitStatus.FAILED),
         'TOTAL': len(database)
     }
@@ -117,7 +117,7 @@ def read_visit_database(database, query, getVisitData=False):
     if getVisitData == True:  # Return both counter and visit data
         visitDatabase = {
             const.visitStatus.PENDING: database.search(query.status == const.visitStatus.PENDING),
-            const.visitStatus.COMPLETED: database.search(query.status == const.visitStatus.COMPLETED),
+            const.visitStatus.SUCCEED: database.search(query.status == const.visitStatus.SUCCEED),
             const.visitStatus.FAILED: database.search(query.status == const.visitStatus.FAILED),
         }
 
@@ -128,7 +128,7 @@ def read_visit_database(database, query, getVisitData=False):
 
 
 def append_visit_records(database, query, visitName, timestamp, cause):
-    """ Append non-COMPLETED visit date and failed cause """
+    """ Append non-SUCCEED visit date and failed cause """
     # Get current record list
     currentRecordList = database.get(query.name == visitName)['records']
 
@@ -496,9 +496,9 @@ def process_collected_file(LOG, filePath, fileConfig, visitStatus, missingWarnin
             pass  # Do nothing
         elif fileConfig == const.file.SAVE_COMPRESS:
             compress_file(LOG, filePath, fileName)
-        elif fileConfig == const.file.COMPRESS_REMOVE_SUCCEED and visitStatus != const.crawlingStatus.COMPLETED:
+        elif fileConfig == const.file.COMPRESS_REMOVE_SUCCEED and visitStatus != const.crawlingStatus.SUCCEED:
             compress_file(LOG, filePath, fileName)
-        elif (fileConfig == const.file.REMOVE) or ((fileConfig == const.file.REMOVE_SUCCEED or fileConfig == const.file.COMPRESS_REMOVE_SUCCEED) and visitStatus == const.crawlingStatus.COMPLETED):
+        elif (fileConfig == const.file.REMOVE) or ((fileConfig == const.file.REMOVE_SUCCEED or fileConfig == const.file.COMPRESS_REMOVE_SUCCEED) and visitStatus == const.crawlingStatus.SUCCEED):
             LOG.info("[REMOVING_COLLECTED_FILE]: {}".format(fileName))
             os.remove(filePath)
     else:  # File not exist

@@ -5,8 +5,8 @@
 class visitStatus:
     """ Define the state of a webpage visit """
     PENDING = 'PENDING' # Webpage is pending for visit
-    COMPLETED = 'COMPLETED' # Webpage visit is completed
-    FAILED = 'FAILED' # Webpage visit failed
+    SUCCEED = 'SUCCEED' # Webpage visit is completed successfully
+    FAILED = 'FAILED' # Webpage visit is completed with failure
 
 
 class share:
@@ -29,8 +29,8 @@ class crawlingStatus:
     READY = 'READY' # Crawling activity is ready to be start
     STARTED = 'STARTED' # Crawling activity function called
     BROWSING = 'BROWSING' # Driver "Get" to target webpage called
-    COMPLETED = 'COMPLETED' # Crawling activity successfully executed. MUST_BE_SAME_TO: visitStatus
-    FAILED = 'FAILED' # Crawling activity failed. MUST_BE_SAME_TO: visitStatus
+    SUCCEED = 'SUCCEED' # Crawling activity completed successfully. MUST_BE_SAME_TO: visitStatus
+    FAILED = 'FAILED' # Crawling activity completed with failure. MUST_BE_SAME_TO: visitStatus
 
 
 class file:
