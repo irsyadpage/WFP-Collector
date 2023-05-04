@@ -187,7 +187,7 @@ class cloud:
     # Append config.main.hostname and config.main.label into the config.cloud.uploadPath
     concatenateUploadPath: bool = True
     # Define how many completed webpage visits before cloud upload will be triggered
-    uploadBatch: int = 1
+    uploadBatch: int = 10
     # Delete local data file after uploaded to cloud
     deleteUploaded: bool = False
     # Enable database file to be copied to data folder and uploaded to cloud
