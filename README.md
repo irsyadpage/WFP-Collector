@@ -25,13 +25,13 @@ This WFP-Collector code version is `0.6.3`.
 
 ## Tested Environment
 The WFP-Collector was tested on the following development environment:
-* Ubuntu = 22.04.1 LTS
-* Firefox = 112
+* Ubuntu = 22.04.2 LTS
+* Firefox = 112.0.2-1
 * Python = 3.10.6
 * Pip = 22.0.2
-* Xvfb = 2:21.1.3
+* Xvfb = 2:21.1.4-2
 * Rclone = 1.53.3
-* Tor Browser = 12.0.1
+* Tor Browser = 12.0.5
 * Geckodriver = 0.33.0
 * HAR Export Trigger = 0.6.1
 * Dumpcap = 3.6.2
