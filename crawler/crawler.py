@@ -263,7 +263,7 @@ def manage_crawling_activity():
                 if config.crawler.writeActivityInformation == True:
                     writeToFile(crawlingInfoFile, json.dumps(crawlingInfoToDictionary(crawlingInfo)))
 
-                # Phase 1 - Pre-visit check ################################################################################
+                # Phase 1 - Pre-Visit Check ################################################################################
                 # -> Define any rule to skip the visit
 
                 # Check to skip if round more than maxVisitRun

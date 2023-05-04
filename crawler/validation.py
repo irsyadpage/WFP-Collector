@@ -168,9 +168,9 @@ def check_pcap_packet_count(LOG, pcapFilePath):
             for packet in pcapReader:
                 packetCount += 1
 
-        if packetCount < config.validate.minCapturePackets:
+        if packetCount < config.validate.minCapturedPackets:
             LOG.error("{}: Captured packets ({}) is lower than {}".format(
-                const.errorCause.MIN_PACKET_COUNT, packetCount, config.validate.minCapturePackets))
+                const.errorCause.MIN_PACKET_COUNT, packetCount, config.validate.minCapturedPackets))
             raise ErrorFound(const.errorCause.MIN_PACKET_COUNT)
     else:
         raise ErrorFound(const.errorCause.DUMPCAP_MISSING_FILE)

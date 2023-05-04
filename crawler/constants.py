@@ -105,4 +105,3 @@ class crawlingInfo:
     visitCurrent = None
     isCrawlerEnded = False # False indicate the crawler activity stopped abruptly
     lastUpdate = None
-

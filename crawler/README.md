@@ -103,7 +103,7 @@ WFP-Collector allows users to set **minimum file size requirements** and **captu
 "validate.minCapturedPackets": 50
 ```
 
-NOTE: All the above value is in byte unit, except for `"minCapturePackets"` which accept integer value.
+NOTE: All the above value is in byte unit, except for `"minCapturedPackets"` which accept integer value.
 
 
 ## Tips and Tricks
