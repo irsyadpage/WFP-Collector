@@ -13,8 +13,8 @@ listCreationScriptPath="${projectPath}/database/create.py"
 crawlerScriptPath="${projectPath}/crawler/run.py"
 
 # Docker config
-dockerImageName="wfp-collector:0.5.2"
-dockerContainerName="wfp-collector-0.5.2"
+dockerImageName="wfp-collector:0.6.3"
+dockerContainerName="wfp-collector-0.6.3"
 
 # Execute command
 if [ "$1" == "setup" ]; then

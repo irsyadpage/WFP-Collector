@@ -7,7 +7,7 @@ When researching WFP on Tor, a sufficiently large and clean dataset is crucial f
 
 
 ## Version
-This WFP-Collector code version is `0.5.2`.
+This WFP-Collector code version is `0.6.3`.
 
 
 ## Repository Structure
@@ -26,13 +26,13 @@ This WFP-Collector code version is `0.5.2`.
 ## Tested Environment
 The WFP-Collector was tested on the following development environment:
 * Ubuntu = 22.04.1 LTS
-* Firefox = 109
+* Firefox = 112
 * Python = 3.10.6
 * Pip = 22.0.2
 * Xvfb = 2:21.1.3
 * Rclone = 1.53.3
 * Tor Browser = 12.0.1
-* Geckodriver = 0.32.0
+* Geckodriver = 0.33.0
 * HAR Export Trigger = 0.6.1
 * Dumpcap = 3.6.2
 
@@ -59,6 +59,8 @@ The **[setup section](setup/)** explains the complete installation procedure to 
 ```
 bash run setup
 ```
+
+NOTE: This script might prompt a user password to execute the `sudo` command.
 
 **IMPORTANT:** Please reboot the system immediately after successfully executing this command before continuing to ensure proper user-permission integration. In addition, please [configure the correct network interface](setup/README.md#configuring-network-interface) for network traffic capturing.
 
