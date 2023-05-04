@@ -12,7 +12,7 @@ class visitStatus:
 class share:
     """ Define all key variable for crawler's multi-threading dictionary """
     STATUS = 'STATUS'
-    REASON = 'REASON' # Reason for failed status
+    CAUSE = 'CAUSE' # Cause for failed status
     DATA = 'DATA'
     PATH = 'PATH'
 
@@ -33,13 +33,6 @@ class crawlingStatus:
     FAILED = 'FAILED' # Crawling activity failed. MUST_BE_SAME_TO: visitStatus
 
 
-class screenshot:
-    """ Define screenshot collection """
-    FULL = 'FULL' # Save the full webpage screenshot (including non-visible section)
-    VISIBLE = 'VISIBLE' # Save the visible webpage screenshot
-    NO = 'NO' # Do not take webpage screenshot
-
-
 class file:
     """ Define file handling after visit """
     SAVE = 'SAVE' # Always keep file
@@ -47,7 +40,7 @@ class file:
     REMOVE = 'REMOVE' # Always remove file
     REMOVE_SUCCEED = 'REMOVE_SUCCEED' # Remove file on successful visit
     COMPRESS_REMOVE_SUCCEED = 'COMPRESS_REMOVE_SUCCEED' # Remove file on successful visit or compress file on failed visit
-    SKIP = 'SKIP' # (Only for HAR and PCAPNG files) Do not collect file
+    SKIP = 'SKIP' # (Only for HAR, PNG and PCAPNG files) Do not collect file
     
 
 class errorCause:
@@ -60,7 +53,10 @@ class errorCause:
     NET_DNSNOTFOUND = '[NET_DNSNOTFOUND]'
     NET_NSSFAIL = '[NET_NSSFAIL]'
     NET_TIMEOUT = '[NET_TIMEOUT]'
+    UNKNOWN_PROTOCOL = '[UNKNOWN_PROTOCOL]'
     MARION_DECOFAIL = '[MARION_DECOFAIL]'
+    HAR_NOT_DEFINED = '[HAR_NOT_DEFINED]'
+    SCREENSHOT = '[SCREENSHOT]' # Failed to take webpage screenshot
     DEVICE_NOSPACE = '[DEVICE_NOSPACE]'
     CHECK_LOG = '[CHECK_LOG]' # The error cause has unknown format, for more info please check log
     LOG_UNREADABLE  = '[LOG_UNREADABLE]' # Log file unable to be accessed or read
@@ -72,7 +68,7 @@ class errorCause:
     MISSING_COLLECTED_FILE = '[MISSING_COLLECTED_FILE]' # Expected collected file is missing
     INVALID_JSON  = '[INVALID_JSON]' # Log file has invalid json content
     
-    # Unstable status reason
+    # Error related to child process
     ALIVE_APP = '[ALIVE_APP]' # There is alive app
     ALIVE_APP_EXECUTER = '[ALIVE_APP_EXECUTER]' # There are alive app and executer
     ALIVE_EXECUTER = '[ALIVE_EXECUTER]' # There is alive executer
@@ -82,13 +78,14 @@ class errorCause:
     DUMPCAP_START_TIMEOUT  = '[DUMPCAP_START_TIMEOUT]'
     DUMPCAP_MISSING_FILE  = '[DUMPCAP_MISSING_FILE]'
 
-    # Error related to Tor-blocked / Captcha
-    BLOCKED_TOR  = '[BLOCKED_TOR]'
-    BLOCKED_CAPTCHA  = '[BLOCKED_CAPTCHA]'
+    # Error related to webpage content
+    URL_MISMATCH  = '[URL_MISMATCH]' # Webpage URL's is non-identical to the original request URL
+    ERROR_RESPONSE  = '[ERROR_RESPONSE]' # Webpage indicates error : 403 / 404 / etc
+    TOR_BLOCKED  = '[TOR_BLOCKED]' # Webpage indicates that Tor cannot access this website
     
 
 class captblock:
-    """ Type of captcha or block """
+    """ Type of Captcha """
     CAPT_CLOUDFLARE = "[CAPT_CLOUDFLARE]"
     CAPT_HCAPTCHA = "[CAPT_HCAPTCHA]"
     CAPT_IMUNIFY = "[CAPT_IMUNIFY]"
@@ -103,9 +100,9 @@ class crawlingInfo:
     outputPath = None
     uploadPath = None
     visitStatus = None
-    visitAll = None
+    visitCounter = None
     visitAvailable = None
     visitCurrent = None
-    isAllDone = False # False indicate the crawler activity stopped abruptly
+    isCrawlerEnded = False # False indicate the crawler activity stopped abruptly
     lastUpdate = None
 

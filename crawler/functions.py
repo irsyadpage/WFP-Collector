@@ -128,7 +128,7 @@ def read_visit_database(database, query, getVisitData=False):
 
 
 def append_visit_records(database, query, visitName, timestamp, cause):
-    """ Append non-COMPLETED visit date and reason """
+    """ Append non-COMPLETED visit date and failed cause """
     # Get current record list
     currentRecordList = database.get(query.name == visitName)['records']
 
@@ -138,7 +138,7 @@ def append_visit_records(database, query, visitName, timestamp, cause):
 
 
 def append_activity_json(LOG, filePath, text, error):
-    """ Append errorReason to act.json if file exist """
+    """ Append failedCause to act.json if file exist """
     # TODO: What happen if this process failed / exception occur
     try:
         # Check if act.json exist
@@ -162,7 +162,9 @@ def read_last_visit_log(crawlLogFile):
 
     # Steps to search the log:
     # Step 1 - Get last line that are not empty
-    # Step 2 - Return the text after parse using errorReasonFilter()
+    # Step 2 - Parse the line using failedCauseFilter() 
+    # Step 3a - If failedCauseFilter() found match, return the result
+    # Step 3b - If no match, search until last 15 non-empty lines or contain "Traceback..." & "[VISIT_EXCEPTION]" keywords
 
     try:
         # If the log file is empty, return errorCause
@@ -181,19 +183,35 @@ def read_last_visit_log(crawlLogFile):
     except:
         return const.errorCause.LOG_UNREADABLE
 
-    # -> Find formatted log
+    nonEmptyLinesCounter = 0
+    failedCause = None
+
+    # -> Iterate each log's line in reversed
     for lineNumber, lineText in reversed(list(enumerate(logLines))):
         lineText = lineText.strip()
 
         if len(lineText) > 0:
-            return errorReasonFilter(lineText)
+            nonEmptyLinesCounter += 1
 
-    else:  # If there is only lines with empty text
-        return const.errorCause.LOG_EMPTY
+            failedCause = failedCauseFilter(lineText)
+            if failedCause != const.errorCause.CHECK_LOG:
+                return failedCause
+            
+            # Stop if exceed 15 lines or found keyword "traceback" or found formatted log
+            # 15 lines to ensure does not parse the previous failed visit's log
+            elif nonEmptyLinesCounter > 15 or "traceback (most recent call last)" in lineText.lower() or "[VISIT_EXCEPTION]" in lineText:
+                return failedCause
+           
+    else:
+        if failedCause == None:
+            # There is only lines with empty text
+            return const.errorCause.LOG_EMPTY
+        else:
+            return failedCause
 
 
-def errorReasonFilter(errorText):
-    """ Filter errorReason text into indexed/known symbol or key """
+def failedCauseFilter(errorText):
+    """ Filter error text into indexed/known value """
 
     # Check which text exist in the error
     # Start with the most obvious/explicit error that have the highest matches
@@ -201,6 +219,10 @@ def errorReasonFilter(errorText):
         # FROM -> selenium.common.exceptions.TimeoutException: Message: Timeout loading page after 300000ms
         return const.errorCause.GET_TIMEOUT
 
+    elif "TimedPromise timed out after" in errorText:
+        # FROM -> selenium.common.exceptions.TimeoutException: Message: TimedPromise timed out after 300000 ms
+        return const.errorCause.GET_TIMEOUT
+    
     elif "reached a 90 second timeout without success" in errorText:
         # FROM -> OSError: reached a 90 second timeout without success
         return const.errorCause.STEM_TIMEOUT
@@ -224,10 +246,22 @@ def errorReasonFilter(errorText):
     elif "about:neterror?e=netTimeout" in errorText:
         # FROM -> selenium.common.exceptions.WebDriverException: Message: Reached error page: about:neterror?e=netTimeout&u=*****&c=UTF-8&d=The server at ***** is taking too long to respond.
         return const.errorCause.NET_TIMEOUT
+    
+    elif "about:neterror?e=unknownProtocolFound" in errorText:
+        # FROM -> selenium.common.exceptions.WebDriverException: Message: Reached error page: about:neterror?e=unknownProtocolFound&u=*****&c=UTF-8&d=Firefox%20doesn%E2%80%99t%20know%20how%20to%20open%20this%20address%2C%20because%2
+        return const.errorCause.UNKNOWN_PROTOCOL
 
     elif "Failed to decode response from marionette" in errorText:
         # FROM -> selenium.common.exceptions.WebDriverException: Message: Failed to decode response from marionette
         return const.errorCause.MARION_DECOFAIL
+    
+    elif "HAR is not defined" in errorText:
+        # FROM -> selenium.common.exceptions.JavascriptException: Message: ReferenceError: HAR is not defined
+        return const.errorCause.HAR_NOT_DEFINED
+    
+    elif "remote/content/marionette/capture.js" in errorText:
+        # FROM -> selenium.common.exceptions.WebDriverException: Message: [Exception... "Failure"  nsresult: "0x80004005 (NS_ERROR_FAILURE)"  location: "JS frame :: chrome://remote/content/marionette/capture.js :: capture.canvas :: line 143"  data: no]
+        return const.errorCause.SCREENSHOT
 
     elif "No space left on device" in errorText:
         # FROM -> OSError: [Errno 28] No space left on device: '*****'
@@ -284,12 +318,17 @@ def kill_alive_process(killAll=False, excludeFile=None):
             appList.append(line)
 
     # Iterate over each app to kill it
-    for app in appList:
+    for index, app in enumerate(appList):
         # Retrieve Process ID from the output
         pid = app.split()[0]
 
-        # Terminating process
-        os.kill(int(pid), signal.SIGKILL)
+        try:
+            # Terminating process
+            os.kill(int(pid), signal.SIGKILL)
+        except Exception as error:
+            print('[PID_NOT_FOUND]', pid, error)
+            # Process might had terminated by itself, hence, remove from list
+            appList.pop(index)
 
     # Return alive app counter
     return len(appList)
@@ -411,14 +450,43 @@ def compress_file(LOG, filePath, fileName):
         # Remove original file
         os.remove(filePath)
     except Exception as error:
-        LOG.warning("[COMPRESSION_ERROR: {}\n".format(fileName), error)
+        LOG.warning("[COMPRESSION_ERROR]: {}\n{}".format(fileName, error))
         # Delete if gzip exist
         if os.path.exists(compressFilePath):
             os.remove(compressFilePath)
 
 
+def process_existing_file(LOG, filePathList):
+    """ Uncompressed and delete collected file from previous visit """
+
+    for name in filePathList:
+        compressFilePath = filePathList[name] + '.gz'
+        try:
+            if filePathList[name].endswith(".log") and config.data.removeExistingLog == False: # Keep log file
+                
+                if os.path.exists(compressFilePath): # Found compressed file
+                    # Uncompressed existing log file
+                    sourceFile = gzip.open(compressFilePath, 'rb')
+                    destinationFile = open(filePathList[name], 'wb')
+                    shutil.copyfileobj(sourceFile, destinationFile)
+                    destinationFile.close()
+                    sourceFile.close()
+
+                    # Remove compressed file
+                    os.remove(compressFilePath)
+
+            else: # Remove file
+                if os.path.exists(filePathList[name]): 
+                    os.remove(filePathList[name])
+                elif os.path.exists(compressFilePath): # Remove compressed file
+                    os.remove(compressFilePath)
+
+        except Exception as error:
+            LOG.warning("[PRE_PROCESSING_FILE_ERROR]: {}\n{}".format(filePathList[name], error))
+            
+
 def process_collected_file(LOG, filePath, fileConfig, visitStatus, missingWarning=False):
-    """ Post-process the collected file based on const.file option """
+    """ Post-process the collected file based on const.file. option """
 
     if fileConfig == const.file.SKIP:
         pass  # Do nothing

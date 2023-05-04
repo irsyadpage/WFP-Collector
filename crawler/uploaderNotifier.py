@@ -58,42 +58,48 @@ def notify_cloud_upload_failure():
     print("[NOTIFY_CLOUD_UPLOAD_FAILURE]")
 
     # Build message
-    message = "[FAILED_CLOUD_UPLOAD] | {} | {} | {}".format(config.main.hostname, config.main.label, get_timestamp())
+    message = "FAILED_CLOUD_UPLOAD | {} | {} | {}".format(config.main.hostname, config.main.label, get_timestamp())
 
     # Call Telegram Bot API
     call_telegram_bot_api(message)
 
 
-def notify_crawler_ended(crawlingInfo):
+def notify_crawler_ended(crawlingInfo: const.crawlingInfo):
     """ Prepare and notify crawler ended using Telegram Bot API """
 
     print("[NOTIFY_CRAWLER_END]")
 
-    # Set alive message
-    status = 'Visited' if crawlingInfo.isAllDone == True else 'TERMINATED'
+    # Set crawler status
+    crawlerStatus = 'FINISHED' if crawlingInfo.isCrawlerEnded == True or crawlingInfo.visitAvailable == 0 else 'TERMINATED'
 
-    # Calculate done percentage
-    if int(crawlingInfo.visitAvailable) > 0:
-        progressPercentage = round(int(crawlingInfo.visitCurrent) / int(crawlingInfo.visitAvailable) * 100)
+    # Set repeatFailed marker
+    repeatFailed = ""
+    if crawlingInfo.visitStatus == const.visitStatus.FAILED:
+        repeatFailed = " | Repeat Failed"
+    # Calculate current visit percentage
+    if crawlingInfo.visitAvailable > 0:
+        progressPercentage = round(crawlingInfo.visitCurrent / crawlingInfo.visitAvailable * 100, 1)
     else:
         progressPercentage = 0
 
-    # Calculate success percentage
-    temp = int(crawlingInfo.visitAll[const.visitStatus.COMPLETED]) + int(crawlingInfo.visitAll[const.visitStatus.FAILED])
-    if temp > 0:
-        successPercentage = round(int(crawlingInfo.visitAll[const.visitStatus.COMPLETED]) / temp * 100)
-    else:
-        successPercentage = 0
+    # Calculate percentages
+    completedPercentage = round(crawlingInfo.visitCounter[const.visitStatus.COMPLETED] / crawlingInfo.visitCounter['TOTAL'] * 100, 1)
+    failedPercentage = round(crawlingInfo.visitCounter[const.visitStatus.FAILED] / crawlingInfo.visitCounter['TOTAL'] * 100, 1)
 
-    # Build message
-    message = "{} | {} | {}\n{}: {}/{} ({}%)\nSuccess: {}%".format(crawlingInfo.hostname,
+    # Build notification message
+    message = "{} | {} | {}{}\n{}: {}/{} ({}%)\n--------------------\nTotal Visit: {}\nCompleted: {} ({}%)\nFailed: {} ({}%)".format(crawlingInfo.hostname,
                                                                    crawlingInfo.label,
                                                                    crawlingInfo.lastUpdate,
-                                                                   status,
+                                                                   repeatFailed,
+                                                                   crawlerStatus,
                                                                    crawlingInfo.visitCurrent,
                                                                    crawlingInfo.visitAvailable,
                                                                    progressPercentage,
-                                                                   successPercentage)
+                                                                   crawlingInfo.visitCounter['TOTAL'],
+                                                                   crawlingInfo.visitCounter[const.visitStatus.COMPLETED],
+                                                                   completedPercentage,
+                                                                   crawlingInfo.visitCounter[const.visitStatus.FAILED],
+                                                                   failedPercentage )
 
     # Call Telegram Bot API
     call_telegram_bot_api(message)

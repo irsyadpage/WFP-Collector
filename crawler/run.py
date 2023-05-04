@@ -3,6 +3,7 @@
 ############################################################
 
 import argparse
+from datetime import timedelta
 
 # Import project module
 from crawler import *
@@ -28,7 +29,9 @@ def init_config(checkArguments=False):
         parser.add_argument('-h', '--help', action='help', help='Show this help message and exit')
         parser.add_argument('-l', '--label', default=config.main.label, help='Crawling activity label')
         parser.add_argument('-d', '--display', action='store_true', help='Execute crawling activity in the physical display')
-        parser.add_argument('-rf', '--repeatFail', action='store_true', help='Repeat failed visit')
+        parser.add_argument('-rf', '--repeatFailed', action='store_true', help='Repeat failed visit')
+        parser.add_argument('-sd', '--startDelay', default=config.wait.beforeStartCrawling, type=int,
+                            help='Time to wait (in second) before start the crawling activity')
         parser.add_argument('-mr', '--maxRepeat', default=config.crawler.maxVisitRepeat, type=int,
                             help='The maximum number of repetitions for the FAILED visit to be revisited')
         parser.add_argument('-vd', '--visitDatabase', default=config.path.database,
@@ -42,11 +45,12 @@ def init_config(checkArguments=False):
         args = parser.parse_args()
 
         # Set arguments config
-        if args.repeatFail == True:
+        if args.repeatFailed == True:
             config.crawler.visitStatus = const.visitStatus.FAILED
         if args.display == True:
             config.crawler.useVirtualDisplay = False
         config.main.label = args.label
+        config.wait.beforeStartCrawling = args.startDelay
         config.crawler.maxVisitRepeat = args.maxRepeat
         config.path.database = args.visitDatabase
         config.path.output = args.outputPath
@@ -60,7 +64,7 @@ def init_config(checkArguments=False):
     if len(config.path.output) == 0:
         config.path.output = os.path.join(config.path.project, 'output', config.main.label)
     if config.cloud.concatenateUploadPath == True and config.main.test == False:
-        config.cloud.uploadPath = os.path.join(config.cloud.uploadPath, config.main.hostname, config.main.label)
+        config.cloud.uploadPath = os.path.join(config.cloud.uploadPath, config.main.label, config.main.hostname)
 
     return True
 
@@ -76,12 +80,12 @@ def preliminary_check():
 
     # Check if MAX_VISIT_RUN out of range
     if config.crawler.maxVisitRepeat > 100 or config.crawler.maxVisitRepeat < 0:
-        print("[ROUND_OUT_OF_RANGE] -> Please set the number of round between 1 and 100.")
+        print("ERROR: [ROUND_OUT_OF_RANGE] -> Please set the number of round between 1 and 100.")
         return False
 
     # Check if visit database is exist
     if not os.path.exists(config.path.database):
-        print("[MISSING_VISIT_DATABASE_FILE]")
+        print("ERROR: [MISSING_VISIT_DATABASE_FILE]")
         return False
 
     # Check for data folder
@@ -91,29 +95,29 @@ def preliminary_check():
             try:
                 os.mkdir(config.path.output)
             except:
-                print("[FAILED_CREATING_CRAWLING_DATA_FOLDER]")
+                print("ERROR: [FAILED_CREATING_CRAWLING_DATA_FOLDER]")
                 return False
         else:
-            print("[MISSING_CRAWLING_FOLDER]")
+            print("ERROR: [MISSING_CRAWLING_FOLDER]")
             return False
 
     # Check for network interface operstate
     if os.popen("cat /sys/class/net/{}/operstate".format(config.pcap.networkInterface)).read().strip() != 'up':
-        print("[INACTIVE_NETWORK_INTERFACE]")
+        print("ERROR: [INACTIVE_NETWORK_INTERFACE]")
         return False
 
     # Check Telegram Bot token if valid
     if config.notification.enable == True:
         if test_telegram_token() == False:
-            print("[INVALID_TELEGRAM_BOT_TOKEN]")
+            print("ERROR: [INVALID_TELEGRAM_BOT_TOKEN]")
             return False
 
     # Checking succeed
     return True
 
 
-def start_crawling():
-    """ Initiate pre-crawling task """
+def run():
+    """ Initiate pre-crawling checking """
 
     # Initiate configuration
     print("Checking config...")
@@ -125,9 +129,14 @@ def start_crawling():
             print("Cleaning process...")
             kill_alive_process(True, __file__)
 
+            if config.wait.beforeStartCrawling > 0:
+                print("Wait for {} second(s) before crawling start at {}.".format(
+                    config.wait.beforeStartCrawling, (datetime.now() + timedelta(seconds=config.wait.beforeStartCrawling)).strftime('%Y-%m-%d %H:%M:%S')))
+                time.sleep(config.wait.beforeStartCrawling)
+
             print("Starting crawling...")
             manage_crawling_activity()
 
 
 if __name__ == '__main__':
-    start_crawling()
+    run()

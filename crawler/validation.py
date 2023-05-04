@@ -6,6 +6,8 @@ import ntpath
 import os
 from scapy.all import PcapReader, wrpcap
 from shutil import copyfile
+import tldextract
+from urllib.parse import urlparse
 
 # Import project module
 import constants as const
@@ -13,11 +15,48 @@ import configurations as config
 from functions import *
 
 
+def check_webpage_url(visitData):
+    """ Check for webpage's url """
+
+    # Parse URL using tldextract for comparison
+    requestURL = tldextract.extract(visitData['url'])
+    responseURL = tldextract.extract(visitData['pageUrl'])
+    
+    if 'suffix' in config.validate.webpageURL and config.validate.webpageURL['suffix'] == True and (requestURL.suffix != responseURL.suffix):
+        return False
+    elif 'domain' in config.validate.webpageURL and config.validate.webpageURL['domain'] == True and (requestURL.domain != responseURL.domain):
+        return False
+    elif 'subdomain' in config.validate.webpageURL and config.validate.webpageURL['subdomain'] == True and (requestURL.subdomain != responseURL.subdomain):
+        return False
+
+    # Parse URL using urlparse for comparison
+    requestURL = urlparse(visitData['url'])
+    responseURL = urlparse(visitData['pageUrl'])
+
+    if 'protocol' in config.validate.webpageURL and config.validate.webpageURL['protocol'] == True and (requestURL.scheme != responseURL.scheme):
+        return False
+    elif 'path' in config.validate.webpageURL and config.validate.webpageURL['path'] == True and (requestURL.path != responseURL.path):
+        return False
+
+    # No URL error was found
+    return True
+
+
+def check_error_response(webpageContent, visitData):
+    """ Check for webpage request that return error response """
+
+    pageTitle = visitData['pageTitle'].lower()
+    if "error" in pageTitle:
+        return const.errorCause.ERROR_RESPONSE
+    elif "not found" in pageTitle:
+        return const.errorCause.ERROR_RESPONSE
+
+    # No error response was found
+    return True
+
+
 def check_captcha_webpage(webpageContent, visitData):
     """ Check for captcha webpage """
-
-    # Return True if no captcha/blocked detected
-    # Return String (reason of captcha/blocked)
 
     # Check page title for known captcha/blocked
     if "Attention Required! | Cloudflare" in visitData['pageTitle']:
@@ -26,37 +65,40 @@ def check_captcha_webpage(webpageContent, visitData):
         return const.captblock.CAPT_HCAPTCHA
     elif "Captcha" in visitData['pageTitle']:
         return const.captblock.CAPT_IMUNIFY
-    # From 105:Walmart.com
-    elif "Verify your identity" in visitData['pageTitle']:
-        return const.captblock.CAPT_SPECIFIC
-    # elif visitData['url'].replace('https://', '').replace('www.', '') in visitData['pageTitle'].lower(): # Google & Amazon - The title has the domain name
-    # Google & Amazon - The title has the URL value
-    elif visitData['url'] in visitData['pageTitle'].lower():
+
+    elif "Verify your identity" in visitData['pageTitle']:  # From walmart.com
         return const.captblock.CAPT_SPECIFIC
 
+    elif visitData['url'].lower() in visitData['pageTitle'].lower():  # Google & Amazon - The title has the URL value
+        return const.captblock.CAPT_SPECIFIC
+
+    # No Captcha was found
     return True
 
 
 def check_tor_blocked(webpageContent, visitData):
     """ Check for webpage that block Tor """
 
-    if "access denied" in visitData['pageTitle'].lower():  # 248:cnbc.com
-        return const.errorCause.BLOCKED_TOR
-    elif "blocked" in visitData['pageTitle'].lower():
-        return const.errorCause.BLOCKED_TOR
-    elif "not found" in visitData['pageTitle'].lower():
-        return const.errorCause.BLOCKED_TOR
-    elif "forbidden" in visitData['pageTitle'].lower():
-        return const.errorCause.BLOCKED_TOR
-    elif "error" in visitData['pageTitle'].lower():
-        return const.errorCause.BLOCKED_TOR
+    pageTitle = visitData['pageTitle'].lower()
 
-    # Return True if no block
+    if "access denied" in pageTitle:
+        return const.errorCause.TOR_BLOCKED
+    elif "blocked" in pageTitle:
+        return const.errorCause.TOR_BLOCKED
+    elif "forbidden" in pageTitle:
+        return const.errorCause.TOR_BLOCKED
+
+    # No Tor-Blocked was found
     return True
 
 
 def validate_webpage_content(webpageFilePath, visitData):
     """ Handler for validate collected webpage data """
+
+    # Check webpage URL
+    checkStatus = check_webpage_url(visitData)
+    if checkStatus != True:
+        raise ErrorFound(const.errorCause.URL_MISMATCH)
 
     # Check webpage file
     if os.stat(webpageFilePath).st_size == 0:
@@ -66,6 +108,12 @@ def validate_webpage_content(webpageFilePath, visitData):
     webpageFile = open(webpageFilePath, 'r')
     webpageContent = webpageFile.read()
     webpageFile.close()
+
+    # Check for error response webpage
+    if config.validate.errorResponse == True:
+        checkStatus = check_error_response(webpageContent, visitData)
+        if checkStatus != True:
+            raise ErrorFound(checkStatus)
 
     # Check for captcha blocking content
     if config.validate.webpageCaptcha == True:
@@ -82,13 +130,13 @@ def validate_webpage_content(webpageFilePath, visitData):
 
 def filter_pcap_file(pcapFilePath, visitData):
     """ Filter PCAP file """
-    
+
     if os.path.isfile(pcapFilePath):
         visitData['pcapRawSize'] = os.path.getsize(pcapFilePath)
 
         # Save raw pcap
         if config.pcap.saveRaw == True:
-            pcapRaw = os.path.splitext(pcapFilePath)[0]+'.raw.pcapng'
+            pcapRaw = os.path.splitext(pcapFilePath)[0] + '.raw.pcapng'
             copyfile(pcapFilePath, pcapRaw)
 
         # Read and filter pcap
@@ -113,7 +161,7 @@ def filter_pcap_file(pcapFilePath, visitData):
 
 def check_pcap_packet_count(LOG, pcapFilePath):
     """ Check number of packet captured and raise error if smaller than minimum packet count requirement """
-    
+
     if os.path.isfile(pcapFilePath):
         packetCount = 0
         with PcapReader(pcapFilePath) as pcapReader:
@@ -121,14 +169,19 @@ def check_pcap_packet_count(LOG, pcapFilePath):
                 packetCount += 1
 
         if packetCount < config.validate.minCapturePackets:
-            LOG.error("{}: Captured packets ({}) is lower than {}".format(const.errorCause.MIN_PACKET_COUNT, packetCount, config.validate.minCapturePackets))
+            LOG.error("{}: Captured packets ({}) is lower than {}".format(
+                const.errorCause.MIN_PACKET_COUNT, packetCount, config.validate.minCapturePackets))
             raise ErrorFound(const.errorCause.MIN_PACKET_COUNT)
     else:
         raise ErrorFound(const.errorCause.DUMPCAP_MISSING_FILE)
 
 
-def check_file_size(LOG, filePath, minimumSize, missingError=False):
+def check_file_size(LOG, filePath, fileConfig, minimumSize, missingError=False):
     """ Check the collected file's size and raise error if smaller than minimum size requirement """
+
+    if fileConfig == const.file.SKIP:
+        # Skip check for non-collected data file.
+        return
 
     fileName = ntpath.basename(filePath)
     if os.path.isfile(filePath):

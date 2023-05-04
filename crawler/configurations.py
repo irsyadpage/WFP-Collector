@@ -46,16 +46,16 @@ class path:
 
 class wait:
     """ Waiting Time Configurations """
+    # [Value in second] Delay time before invokes manage_crawling_activity()
+    beforeStartCrawling: int = 0
     # [Value in second] To ensure browsing window sized correctly
     windowResize: int = 1
-    # [Value in second] To ensure webpage load completely. Value based on Juarez et al. (2014)
-    afterWebpageLoad: int = 5
-    # [Value in second] Wait for get.driver completed. STEM timeout is 90, then wait for browser to start etc
-    roundOne: int = 120
-    # [Value in second] Wait for webpage completely load. Selenium will timeout after 300000ms
-    roundTwo: int = 60 * 5
-    # [Value in second] Wait between visit instance. Value based on Juarez et al. (2014)
-    beforeNextVisit: int = 5
+    # [Value in second] To ensure webpage load completely.
+    afterWebpageLoad: int = 5  # Based on Juarez et al. (2014)
+    # [Value in second] Wait for the whole webpage visit activity to completed. Context: STEM timeout = 90 seconds & Selenium will timeout = 300 seconds
+    webpageVisitActivity: int = 90 + 300 + 5 + 1  # [STEM Timeout] + [Selenium Timeout] + [wait.afterWebpageLoad] + [wait.windowResize]
+    # [Value in second] Wait between visit instance.
+    beforeNextVisit: int = 5  # Based on Juarez et al. (2014)
 
 
 class crawler:
@@ -64,22 +64,24 @@ class crawler:
     writeActivityInformation: bool = True
     # Run crawling activity in virtual display (headless browsing)
     useVirtualDisplay: bool = True
-    # Mobile user-agent string
+    # Mobile and Tablet User-Agent string
     mobileUserAgent: str = 'Mozilla/5.0 (Android 10; Mobile; rv:102.0) Gecko/102.0 Firefox/102.0'
-    # [Value in pixel unit] Desktop screen size (Width, Height)
-    screenSizeDesktop: tuple[int, int] = (1920, 1080)
-    # [Value in pixel unit] Mobile screen size (Width, Height)
-    screenSizeMobile: tuple[int, int] = (480, 854)
-    # [Value in pixel unit] Tablet screen size (Width, Height)
-    screenSizeTablet: tuple[int, int] = (1200, 1600)
+    # [Value in pixel unit] Desktop screen size (Width, Height) in portrait-orientation
+    screenSizeDesktop: tuple[int, int] = (1920, 1080)  # Based on: https://gs.statcounter.com/screen-resolution-stats/desktop/worldwide
+    # [Value in pixel unit] Mobile screen size (Width, Height) in portrait-orientation
+    screenSizeMobile: tuple[int, int] = (360, 800)  # Based on: https://gs.statcounter.com/screen-resolution-stats/mobile/worldwide
+    # [Value in pixel unit] Tablet screen size (Width, Height) in portrait-orientation
+    screenSizeTablet: tuple[int, int] = (768, 1024)  # Based on: https://gs.statcounter.com/screen-resolution-stats/tablet/worldwide
+    # Change screen to landscape-orientation by swapping width and height
+    landscapeOrientation: bool = False
     # How many times visit should be repeat. Less than 0 will make PENDING being skipped. This round count override PENDING status
-    maxVisitRepeat: int = 2
+    maxVisitRepeat: int = 3
     # Which visitStatus to execute from database
     visitStatus: const.visitStatus = const.visitStatus.PENDING
     # Modify torrc to include exit node selection
     setExitNode: bool = False
     # Parameter to set exit node. !IMPORTANT: Must be set when SET_EXIT_NODE is enable
-    exitNodeParam: tuple[str, ...] = ('country', '{us}')
+    exitNodeParam: tuple[str] = ('country', '{us}')
     # Config for torrc from config.json
     torrc: dict = {}
     # Preference for Tor Browser from config.json
@@ -90,12 +92,16 @@ class data:
     """ Browsing Data Collection Configurations """
     # Automatically create crawling data folder if not exist
     createDataFolder: bool = True
+    # Remove log files from previous failed visit
+    removeExistingLog: bool = False
     # Save webpage HTML file
     html: const.file = const.file.SAVE
     # Will open Developer Tools window (separate window) & collect HAR file
     har: const.file = const.file.SAVE
-    # Take the screenshot of the webpage
-    saveScreenshot: const.screenshot = const.screenshot.VISIBLE
+    # Take the visible webpage screenshot(.visi.png)
+    screenshotVisible: const.file = const.file.SAVE
+    # Take the full webpage screenshot (.full.png)
+    screenshotFull: const.file = const.file.SKIP
     # Store the list of Tor Guard's IP Address
     saveGuardList: bool = True
     # Default is 2. None for most compact representation and decrease file size
@@ -131,7 +137,7 @@ class pcap:
     # (If filter is enabled) Save the original pcap file
     saveRaw: bool = False
     # Remove TCP payload/data
-    removePayload: bool = True
+    removePayload: bool = False
     # Default localhost IP
     localhostIP: str = '127.0.0.1'
     # PCAP filtering rule
@@ -140,16 +146,26 @@ class pcap:
 
 class validate:
     """ Data Validation Configurations """
+    # Check for webpage's URL
+    webpageURL: dict[str, bool] = {
+        'protocol': True,  # Example: http / https
+        'subdomain': False,  # Example: "forums.news" in "forums.news.cnn.com"
+        'domain': True,  # Example: "cnn" in "forums.news.cnn.com"
+        'suffix': False,  # Example: com / net / co.uk
+        'path': False,  # Example: "/3/library/urllib.parse.html" in "https://docs.python.org/3/library/urllib.parse.html"
+    }
+    # Check for error respond webpage
+    errorResponse: bool = True
     # Check for CAPTCHA or similar robot-blocker
     webpageCaptcha: bool = True
     # Check for Tor-blocked webpage
     webpageBlocked: bool = True
     # Minimum number of packets in the captured pcapng file
-    minCapturePackets: int = 0
+    minCapturedPackets: int = 0
     # [Value in byte] Minimum file size for .html file.
     minSizeHTML: int = 0
     # [Value in byte] Minimum file size for .png file.
-    minSizeImg: int = 0
+    minSizePNG: int = 0
     # [Value in byte] Minimum file size for .har file.
     minSizeHAR: int = 0
     # [Value in byte] Minimum file size for .pcapng file.
