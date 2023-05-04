@@ -14,3 +14,7 @@ __pycache__
 
 # Visit database file in database directory
 /database/*.json
+
+# Etc
+/.vscode/*
+/z/*
