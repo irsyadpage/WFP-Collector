@@ -95,11 +95,6 @@ def check_tor_blocked(webpageContent, visitData):
 def validate_webpage_content(webpageFilePath, visitData):
     """ Handler for validate collected webpage data """
 
-    # Check webpage URL
-    checkStatus = check_webpage_url(visitData)
-    if checkStatus != True:
-        raise ErrorFound(const.errorCause.URL_MISMATCH)
-
     # Check webpage file
     if os.stat(webpageFilePath).st_size == 0:
         raise ErrorFound(const.errorCause.HTML_EMPTY)
@@ -127,6 +122,11 @@ def validate_webpage_content(webpageFilePath, visitData):
         if checkStatus != True:
             raise ErrorFound(checkStatus)
 
+    # Check webpage URL
+    checkStatus = check_webpage_url(visitData)
+    if checkStatus != True:
+        raise ErrorFound(const.errorCause.URL_MISMATCH)
+    
 
 def filter_pcap_file(pcapFilePath, visitData):
     """ Filter PCAP file """
