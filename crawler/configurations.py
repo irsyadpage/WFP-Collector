@@ -16,10 +16,12 @@ class main:
     visitDatabaseFilename: str = ''
     # Set the system hostname
     hostname: str = socket.gethostname()
-    # Log filename for management of crawling activity
-    logFilename: str = '__crawler__.log'
-    # Status filename (JSON file) for management of crawling activity
-    statusFilename: str = '__status__.json'
+    # Log filename for crawling activity
+    crawlerLogFilename: str = '__crawler__.log'
+    # Status filename (JSON file) for management of crawling activity ([FUTURE_FEATURE])
+    crawlerStatusFilename: str = '__status__.json'
+    # Database filename (JSON file) for management of crawling activity
+    crawlerDatabaseFilename: str = '__database__.json'
     # Run crawler execution in testing procedure
     test: bool = False
 
@@ -52,7 +54,7 @@ class wait:
     windowResize: int = 1
     # [Value in second] To ensure webpage load completely.
     afterWebpageLoad: int = 5  # Based on Juarez et al. (2014)
-    # [Value in second] Wait for the whole webpage visit activity to completed. Context: STEM timeout = 90 seconds & Selenium will timeout = 300 seconds
+    # [Value in second] Wait for the whole webpage visit activity to completed. Context: STEM timeout at 90 seconds and Selenium will timeout at 300 seconds
     webpageVisitActivity: int = 90 + 300 + 5 + 1  # [STEM Timeout] + [Selenium Timeout] + [wait.afterWebpageLoad] + [wait.windowResize]
     # [Value in second] Wait between visit instance.
     beforeNextVisit: int = 5  # Based on Juarez et al. (2014)
@@ -65,7 +67,7 @@ class crawler:
     # Run crawling activity in virtual display (headless browsing)
     useVirtualDisplay: bool = True
     # Mobile and Tablet User-Agent string
-    mobileUserAgent: str = 'Mozilla/5.0 (Android 10; Mobile; rv:102.0) Gecko/102.0 Firefox/102.0'
+    mobileUserAgent: str = 'Mozilla/5.0 (Android 10; Mobile; rv:102.0) Gecko/102.0 Firefox/102.0' # Based on Tor Browser for Android 102.2.1-Release (12.0.5) 
     # [Value in pixel unit] Desktop screen size (Width, Height) in portrait-orientation
     screenSizeDesktop: tuple[int, int] = (1920, 1080)  # Based on: https://gs.statcounter.com/screen-resolution-stats/desktop/worldwide
     # [Value in pixel unit] Mobile screen size (Width, Height) in portrait-orientation
@@ -74,10 +76,10 @@ class crawler:
     screenSizeTablet: tuple[int, int] = (768, 1024)  # Based on: https://gs.statcounter.com/screen-resolution-stats/tablet/worldwide
     # Change screen to landscape-orientation by swapping width and height
     landscapeOrientation: bool = False
-    # How many times visit should be repeat. Less than 0 will make PENDING being skipped. This round count override PENDING status
-    maxVisitRepeat: int = 3
+    # How many times failed visit can be repeat. 0 value indicate no limit for failed visit repeat
+    maxVisitRepeat: int = 0
     # Which visitStatus to execute from database
-    visitStatus: const.visitStatus = const.visitStatus.PENDING
+    visitStatus: const.status = const.status.PENDING
     # Modify torrc to include exit node selection
     setExitNode: bool = False
     # Parameter to set exit node. !IMPORTANT: Must be set when SET_EXIT_NODE is enable
@@ -98,22 +100,26 @@ class data:
     html: const.file = const.file.SAVE
     # Will open Developer Tools window (separate window) & collect HAR file
     har: const.file = const.file.SAVE
-    # Take the visible webpage screenshot(.visi.png)
+    # Take the visible webpage screenshot(.visible.png)
     screenshotVisible: const.file = const.file.SAVE
     # Take the full webpage screenshot (.full.png)
     screenshotFull: const.file = const.file.SKIP
     # Store the list of Tor Guard's IP Address
-    saveGuardList: bool = True
+    saveKnownGuardList: bool = True
+    # Store the list of available Tor Circuits information
+    saveCircuitList: bool = True
     # Default is 2. None for most compact representation and decrease file size
     jsonIndentation: int = 2
+    # Store activity metadata (.act.json)
+    activity: const.file = const.file.SAVE
     # Store webpage visit log (.visit.log)
-    visitLog: const.file = const.file.SAVE
+    visitLog: const.file = const.file.REMOVE_SUCCEED
     # Store Tor Stem log (.stem.log)
-    stemLog: const.file = const.file.SAVE
+    stemLog: const.file = const.file.REMOVE_SUCCEED
     # Log level for Tor Stem. Possible value: debug, info, notice, warn, and err. Refer: https://manpages.ubuntu.com/manpages/jammy/man1/tor.1.html
     stemLogLevel: str = 'notice'
     # Store Tor Browser Driver log (.tbd.log)
-    tbdLog: const.file = const.file.SAVE
+    tbdLog: const.file = const.file.REMOVE_SUCCEED
     # Log level for Tor Browser Driver. Possible value: 1 until 5. Refer: https://gitlab.torproject.org/tpo/applications/tor-browser/-/wikis/Hacking#enabling-debug-logs-in-extensions
     tbdLoglevel: int = 2
     # Generate SHA256 hash value on collected file
@@ -129,41 +135,39 @@ class pcap:
     # [Value in byte] Max dump file size for Dumpcap to run
     maxDumpSize: int = 40000
     # [Value in second] Max duration for Dumpcap to run, refer config.wait
-    maxDumpDuration: int = 120
+    maxDumpDuration: int = wait.webpageVisitActivity - 90
     # [Value in second] Time to wait for Dumpcap to start
     startTimeout: float = 10.0
-    # Filter the collected pcap file
-    filter: bool = True
-    # (If filter is enabled) Save the original pcap file
-    saveRaw: bool = False
+    # Remove packets that are unrelated to IPs in 'knownGuardList'
+    filter: bool = False
     # Remove TCP payload/data
     removePayload: bool = False
     # Default localhost IP
     localhostIP: str = '127.0.0.1'
     # PCAP filtering rule
-    filteringRule: str = 'tcp and not host {} and not tcp port 22 and not tcp port 20'.format(localhostIP)
+    filteringRule: str = 'tcp and not host {} and not tcp port 22 and not tcp port 20'.format(localhostIP) # Based on https://github.com/webfp/tor-browser-crawler
 
 
 class validate:
     """ Data Validation Configurations """
     # Check for webpage's URL
     webpageURL: dict[str, bool] = {
-        'protocol': True,  # Example: http / https
-        'subdomain': False,  # Example: "forums.news" in "forums.news.cnn.com"
-        'domain': True,  # Example: "cnn" in "forums.news.cnn.com"
-        'suffix': False,  # Example: com / net / co.uk
-        'path': False,  # Example: "/3/library/urllib.parse.html" in "https://docs.python.org/3/library/urllib.parse.html"
+        'protocol': True,
+        'subdomain': False,
+        'domain': True,
+        'suffix': False,
+        'path': False,
     }
     # Check for error respond webpage
     errorResponse: bool = True
-    # Check for CAPTCHA or similar robot-blocker
+    # Check for CAPTCHA or similar bots-blocker
     webpageCaptcha: bool = True
-    # Check for Tor-blocked webpage
-    webpageBlocked: bool = True
+    # Check for Tor-denied webpage
+    webpageDenied: bool = True
     # Minimum number of packets in the captured pcapng file
-    minCapturedPackets: int = 0
+    minCapturedPackets: int = 50  # (Sirinam et al., 2018)
     # [Value in byte] Minimum file size for .html file.
-    minSizeHTML: int = 0
+    minSizeHTML: int = 10
     # [Value in byte] Minimum file size for .png file.
     minSizePNG: int = 0
     # [Value in byte] Minimum file size for .har file.
@@ -184,13 +188,13 @@ class cloud:
     enable: bool = False
     # [Directory Path] Cloud upload path. Please include the Rclone's remote cloud storage name
     uploadPath: str = ''
-    # Append config.main.hostname and config.main.label into the config.cloud.uploadPath
+    # Append config.main.label and config.main.hostname into the config.cloud.uploadPath
     concatenateUploadPath: bool = True
-    # Define how many completed webpage visits before cloud upload will be triggered
-    uploadBatch: int = 10
+    # Define how many completed webpage visits before cloud upload will be triggered. 0 values indicate that cloud upload will be only trigger after all visit items are completed.
+    uploadBatch: int = 0
     # Delete local data file after uploaded to cloud
     deleteUploaded: bool = False
-    # Enable database file to be copied to data folder and uploaded to cloud
+    # Enable database file to be copied to output folder and uploaded to cloud
     uploadDatabase: bool = True
     # Send notification on cloud upload failed
     notifyOnFailed: bool = True

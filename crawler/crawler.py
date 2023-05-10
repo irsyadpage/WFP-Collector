@@ -26,9 +26,6 @@ from uploaderNotifier import *
 def execute_webpage_visit_activity(visitData, shareDict):
     """ Execute webpage visit activity """
 
-    # Update visit status for process shared variable
-    shareDict[const.share.STATUS] = const.crawlingStatus.STARTED
-
     # Create activity log file and start logging
     # LOG is for debugging when activity is crashed and activity failed to be written on permanent storage
     LOG = create_logger(shareDict[const.share.PATH]['visit'], 'VISIT')
@@ -64,23 +61,23 @@ def execute_webpage_visit_activity(visitData, shareDict):
         browserPreferences = {'extensions.torbutton.loglevel': int(
             config.data.tbdLoglevel), 'extensions.torlauncher.loglevel': int(config.data.tbdLoglevel)}
 
-        # Define & Devtools (for HAR Export Trigger)
+        # Trigger DevTools (for HAR Export Trigger)
         browserOptions = Options()
         if config.data.har != const.file.SKIP:
             browserOptions.add_argument("-devtools")
-            browserPreferences['devtools.toolbox.selectedTool'] = 'netmonitor'  # Ensure devtools is in network-tab
-            browserPreferences['devtools.toolbox.host'] = 'window'  # Ensure devtools is in separate window
+            browserPreferences['devtools.toolbox.selectedTool'] = 'netmonitor'  # Ensure DevTools is in network-tab
+            browserPreferences['devtools.toolbox.host'] = 'window'  # Ensure DevTools is in separate window
 
         # Mobile / Tablet preferences
-        if visitData['mode'] == const.browserMode.MOBILE or visitData['mode'] == const.browserMode.TABLET:
+        if visitData['mode'] == const.mode.MOBILE or visitData['mode'] == const.mode.TABLET:
             LOG.info('[{}_MODE]'.format(visitData['mode'].upper()))
             browserPreferences['devtools.responsive.userAgent'] = config.crawler.mobileUserAgent
 
-            if visitData['mode'] == const.browserMode.MOBILE:  # Mobile screen
+            if visitData['mode'] == const.mode.MOBILE:  # Mobile screen
                 browserPreferences['devtools.responsive.viewport.width'] = config.crawler.screenSizeMobile[0]
                 browserPreferences['devtools.responsive.viewport.height'] = config.crawler.screenSizeMobile[1]
 
-            elif visitData['mode'] == const.browserMode.TABLET:  # Tablet screen
+            elif visitData['mode'] == const.mode.TABLET:  # Tablet screen
                 browserPreferences['devtools.responsive.viewport.width'] = config.crawler.screenSizeTablet[0]
                 browserPreferences['devtools.responsive.viewport.height'] = config.crawler.screenSizeTablet[1]
 
@@ -88,18 +85,18 @@ def execute_webpage_visit_activity(visitData, shareDict):
         for key in config.crawler.browserPreferences:
             browserPreferences[key] = config.crawler.browserPreferences[key]
 
-        # Setup Driver
+        # Setup selenium driver
         visitData['timeBrowserStart'] = get_timestamp(True)
         driver = TorBrowserDriver(tbb_path=config.path.browser, executable_path=config.path.gecko, tor_cfg=cm.USE_STEM,
                                   pref_dict=browserPreferences, tbb_logfile_path=shareDict[const.share.PATH]['tbd'], options=browserOptions)
         visitData['timeBrowserStarted'] = get_timestamp(True)
 
-        # -> Set windows size
+        # -> Set browser window size
         LOG.info('[RESIZE_BROWSER]')
-        if visitData['mode'] == const.browserMode.MOBILE or visitData['mode'] == const.browserMode.TABLET:
-            # Open responsive-mode
+        if visitData['mode'] == const.mode.MOBILE or visitData['mode'] == const.mode.TABLET:
+            # Toggling Responsive Design Mode
             with driver.context(driver.CONTEXT_CHROME):
-                LOG.info('[TRIGGER_RESPONSIVE]')
+                LOG.info('[TOGGLING_RESPONSIVE]')
                 ActionChains(driver).key_down(Keys.CONTROL).key_down(Keys.SHIFT).send_keys(
                     "m").key_up(Keys.CONTROL).key_up(Keys.SHIFT).perform()
 
@@ -117,7 +114,6 @@ def execute_webpage_visit_activity(visitData, shareDict):
 
         # -> Get target webpage
         LOG.info('[VISIT_WEBPAGE]')
-        shareDict[const.share.STATUS] = const.crawlingStatus.BROWSING  # Update webpage visit status
         visitData['timePageBrowse'] = get_timestamp(True)
         driver.load_url(visitData['url'])
         visitData['timePageBrowsed'] = get_timestamp(True)
@@ -132,12 +128,32 @@ def execute_webpage_visit_activity(visitData, shareDict):
             controller.authenticate()
             LOG.info('[CTRL_AUTHENTICATED]')
 
-            # Get guard list
-            visitData['guardList'] = []
+            # Get known guard list
+            visitData['knownGuardList'] = []
             for routerStatus in controller.get_network_statuses():
                 if 'Guard' in routerStatus.flags:
-                    if routerStatus.address not in visitData['guardList']:
-                        visitData['guardList'].append(routerStatus.address)
+                    if routerStatus.address not in visitData['knownGuardList']:
+                        visitData['knownGuardList'].append(routerStatus.address)
+
+            # Get information on currently available Tor Circuits
+            visitData['circuitList'] = {}
+            for circuit in controller.get_circuits():
+                circuitInfo = {
+                    'purpose': circuit.purpose,
+                    'status': circuit.status,
+                    'path': []
+                }
+                for index, entry in enumerate(circuit.path):
+                    fingerprint, nickname = entry
+                    try:
+                        ipAddress = controller.get_network_status(fingerprint).address
+                    except Exception as error:
+                        LOG.warning('[FAILED_GET_NETWORK_STATUS]{}'.format(error))
+                        ipAddress = "n/a"
+
+                    circuitInfo['path'].append([fingerprint, nickname, ipAddress])
+
+                visitData['circuitList'][circuit.id] = circuitInfo
 
         # Save information
         LOG.info('[SAVE_URL]')
@@ -185,22 +201,22 @@ def execute_webpage_visit_activity(visitData, shareDict):
         shareDict[const.share.DATA] = visitData
 
         # -> Update webpage visit status
-        shareDict[const.share.STATUS] = const.crawlingStatus.SUCCEED
+        shareDict[const.share.STATUS] = const.status.SUCCEED
 
     except ErrorFound as error:  # Catch error that explicitly raised
         LOG.error('[VISIT_ERROR]', exc_info=True)
-        shareDict[const.share.STATUS] = const.crawlingStatus.FAILED  # Update webpage visit status
-        shareDict[const.share.CAUSE] = str(error)  # Get failed cause
+        shareDict[const.share.STATUS] = const.status.FAILED  # Update webpage visit status
+        shareDict[const.share.CAUSE] = str(error)  # Save failed cause
     except Exception as error:
         LOG.error('[VISIT_EXCEPTION]', exc_info=True)
-        shareDict[const.share.STATUS] = const.crawlingStatus.FAILED  # Update webpage visit status
+        shareDict[const.share.STATUS] = const.status.FAILED  # Update webpage visit status
 
 
 def manage_crawling_activity():
     """ Manage the crawling activity of visiting each webpage in the database """
 
     # Create logger for crawling activity
-    LOG = create_logger(os.path.join(config.path.output, config.main.logFilename), 'CRAWLER')
+    LOG = create_logger(os.path.join(config.path.output, config.main.crawlerLogFilename), 'CRAWLER')
 
     try:
         LOG.info('[START_CRAWLER]')
@@ -225,7 +241,7 @@ def manage_crawling_activity():
         crawlingInfo.visitAvailable = visitCounter[config.crawler.visitStatus]
         crawlingInfo.visitCurrent = 0
         crawlingInfo.lastUpdate = get_timestamp()
-        crawlingInfoFile = os.path.join(config.path.output, config.main.statusFilename)
+        crawlingInfoFile = os.path.join(config.path.output, config.main.crawlerStatusFilename)
 
         # Enable notification when crawling activity completed
         if config.notification.enable == True:
@@ -257,24 +273,22 @@ def manage_crawling_activity():
                 # Update crawling activity information
                 crawlingInfo.visitCurrent += 1
                 crawlingInfo.lastUpdate = get_timestamp()
-                LOG.info("[CURRENT_VISIT] ({}/{}) -> ".format(crawlingInfo.visitCurrent, crawlingInfo.visitAvailable, visitData))
+                LOG.info("[CURRENT_VISIT] ({}/{}) -> {}".format(crawlingInfo.visitCurrent, crawlingInfo.visitAvailable, visitData))
 
                 # Write crawling activity information
                 if config.crawler.writeActivityInformation == True:
                     writeToFile(crawlingInfoFile, json.dumps(crawlingInfoToDictionary(crawlingInfo)))
 
                 # Phase 1 - Pre-Visit Check ################################################################################
-                # -> Define any rule to skip the visit
-
-                # Check to skip if round more than maxVisitRun
-                if len(visitData['records']) > config.crawler.maxVisitRepeat:
+                # Check to skip failed visit repeat if repeated more than maxVisitRepeat
+                if visitData['status'] == const.status.FAILED and config.crawler.maxVisitRepeat > 0 and len(visitData['records']) > config.crawler.maxVisitRepeat:
                     print('SKIP_VISIT -> ' + visitData['name'])
                     continue
                 else:
                     visitData['timeStemStart'] = visitStartTimestamp = get_timestamp(True)
 
                 # Pre-process collected files if existed
-                # Define filepath 
+                # Define filepath
                 filePathList = {
                     'act': os.path.join(config.path.output, visitData['name'] + '.act.json'),  # Webpage visit activity metadata
                     'visit': os.path.join(config.path.output, visitData['name'] + '.visit.log'),  # Log file for this webpage visit activity
@@ -294,8 +308,8 @@ def manage_crawling_activity():
                 # -> Setup dictionary (shared variable) to read crawling status
                 procManager = multiprocessing.Manager()
                 shareDict = procManager.dict()
-                shareDict[const.share.STATUS] = const.crawlingStatus.READY  # Initialize dictionary
-                shareDict[const.share.PATH]  = filePathList
+                shareDict[const.share.STATUS] = const.status.PENDING  # Initialize dictionary
+                shareDict[const.share.PATH] = filePathList
                 # -> Execute crawling activity
                 executer = multiprocessing.Process(target=execute_webpage_visit_activity,
                                                    name="execute_crawl", args=(visitData, shareDict))
@@ -317,23 +331,27 @@ def manage_crawling_activity():
                 aliveApplicationCounter = kill_alive_process()
 
                 # -> Check for unexpected alive application when the crawlingStatus supposed to be completed
-                if shareDict[const.share.STATUS] == const.crawlingStatus.SUCCEED:
+                if shareDict[const.share.STATUS] == const.status.SUCCEED:
                     # Check for alive application
                     if aliveApplicationCounter > 0:  # There is alive application
                         LOG.warning('[VISIT_UNSTABLE] -> Alive application: ' + str(aliveApplicationCounter))
-                        shareDict[const.share.STATUS] == const.crawlingStatus.FAILED
-                        shareDict[const.share.CAUSE] = const.errorCause.ALIVE_APP
+                        shareDict[const.share.STATUS] == const.status.FAILED
+                        shareDict[const.share.CAUSE] = const.error.ALIVE_APP
 
                     # Check for executor status
                     if executerStillAlive == True:  # The executor process still alive
                         LOG.warning('[VISIT_UNSTABLE] -> Alive executer')
-                        shareDict[const.share.STATUS] == const.crawlingStatus.FAILED
-                        shareDict[const.share.CAUSE] = const.errorCause.ALIVE_EXECUTER if aliveApplicationCounter > 0 else const.errorCause.ALIVE_APP_EXECUTER
+                        shareDict[const.share.STATUS] == const.status.FAILED
+                        shareDict[const.share.CAUSE] = const.error.ALIVE_EXECUTER if aliveApplicationCounter > 0 else const.error.ALIVE_APP_EXECUTER
+
+                else:  # Executer thread ended abruptly due to timeout (config.wait.webpageVisitActivity) before able to set status as SUCCEED
+                    shareDict[const.share.STATUS] == const.status.FAILED
+                    shareDict[const.share.CAUSE] = const.error.WAIT_ENDED
 
                 # Phase 3 - Filter and Validate Collected Data ################################################################################
 
                 # -> Proceed only on successful visit
-                if shareDict[const.share.STATUS] == const.crawlingStatus.SUCCEED:
+                if shareDict[const.share.STATUS] == const.status.SUCCEED:
                     try:
                         # -> Copy shareDict so it is mutable without sync: https://docs.python.org/3/library/multiprocessing.html#proxy-objects
                         visitData = copy.deepcopy(shareDict[const.share.DATA])
@@ -343,7 +361,7 @@ def manage_crawling_activity():
                             LOG.info('[FILTER_DUMPCAP]')
                             filter_pcap_file(shareDict[const.share.PATH]['pcap'], visitData)
 
-                        # -> Check if Webpage is empty, tor-blocked or behind captcha-related page
+                        # -> Check if Webpage is empty, tor-denied or behind CAPTCHA-related page
                         LOG.info('[VALIDATE_WEBPAGE]')
                         validate_webpage_content(shareDict[const.share.PATH]['html'], visitData)
 
@@ -367,23 +385,23 @@ def manage_crawling_activity():
 
                     except ErrorFound as error:  # Catch error that explicitly raised
                         LOG.error('[VALIDATION_FAILED]', exc_info=True)
-                        shareDict[const.share.STATUS] = const.crawlingStatus.FAILED
+                        shareDict[const.share.STATUS] = const.status.FAILED
                         shareDict[const.share.CAUSE] = str(error)
                     except Exception as error:
                         LOG.error('[VALIDATION_EXCEPTION]', exc_info=True)
-                        shareDict[const.share.STATUS] = const.crawlingStatus.FAILED  # Update crawling status without failed cause
+                        shareDict[const.share.STATUS] = const.status.FAILED  # Update crawling status without failed cause
 
                 # Phase 4 - Post-processing Collected Data & File ################################################################################
                 try:
-                    # -> Remove the IP Addresses of Tor Guard
-                    if config.data.saveGuardList != True and 'guardList' in visitData:
-                        del visitData['guardList']
+                    # -> Remove the Tor Guard list and Tor Circuit list
+                    if config.data.saveKnownGuardList != True and 'knownGuardList' in visitData:
+                        del visitData['knownGuardList']
+                    if config.data.saveCircuitList != True and 'circuitList' in visitData:
+                        del visitData['circuitList']
 
                     # -> Remove unnecessary data
                     if 'status' in visitData:
                         del visitData['status']
-                    if 'records' in visitData:
-                        del visitData['records']
 
                     # -> Generate checksum on collected file (before deletion or compression)
                     if config.data.fileChecksum == True:
@@ -406,14 +424,15 @@ def manage_crawling_activity():
                     # Process .pcapng
                     process_collected_file(LOG, shareDict[const.share.PATH]['pcap'],
                                            config.pcap.data, shareDict[const.share.STATUS])
-                    # Process .visi.png
+                    # Process .visible.png
                     process_collected_file(LOG, shareDict[const.share.PATH]['ssVisible'],
                                            config.data.screenshotVisible, shareDict[const.share.STATUS])
                     # Process .full.png
                     process_collected_file(LOG, shareDict[const.share.PATH]['ssFull'],
                                            config.data.screenshotFull, shareDict[const.share.STATUS])
+                    
                     # -> Get failed cause if visit failed (before post-process the .visit.log file)
-                    if shareDict[const.share.STATUS] != const.crawlingStatus.SUCCEED:
+                    if shareDict[const.share.STATUS] != const.status.SUCCEED:
                         # Get failed cause if available
                         if const.share.CAUSE in shareDict:
                             visitData['failed'] = shareDict[const.share.CAUSE]
@@ -433,13 +452,13 @@ def manage_crawling_activity():
 
                 LOG.info('[UPDATE_DATABASE]')
                 # -> Check the crawling activity status
-                if shareDict[const.share.STATUS] == const.crawlingStatus.SUCCEED:  # Webpage visit activity is successful
+                if shareDict[const.share.STATUS] == const.status.SUCCEED:  # Webpage visit activity is successful
                     LOG.info('[VISIT_FINISHED]')
-                    database.update({'status': const.visitStatus.SUCCEED}, query.name == visitData['name'])
+                    database.update({'status': const.status.SUCCEED}, query.name == visitData['name'])
 
                 else:  # Webpage visit activity failed
                     LOG.warning('[VISIT_FAILED]')
-                    database.update({'status': const.visitStatus.FAILED}, query.name == visitData['name'])
+                    database.update({'status': const.status.FAILED}, query.name == visitData['name'])
 
                     # Update error records
                     append_visit_records(database, query, visitData['name'], visitStartTimestamp, visitData['failed'])
@@ -447,11 +466,17 @@ def manage_crawling_activity():
                 # -> Save activity json file
                 LOG.info('[SAVE_ACTIVITY]')
                 writeToFile(shareDict[const.share.PATH]['act'], json.dumps(visitData, indent=config.data.jsonIndentation))
+                
+                try:
+                    # Process .act.json
+                    process_collected_file(LOG, shareDict[const.share.PATH]['act'], config.data.activity, shareDict[const.share.STATUS])
+                except Exception as error:
+                    LOG.error('[POST_PROCESSING_METADATA_ERROR:]{}'.format(error), exc_info=True)
 
                 # Phase 6 - Upload To Cloud ################################################################################
 
                 # Check if cloud enable
-                if config.cloud.enable == True:
+                if config.cloud.enable == True and config.cloud.uploadBatch != 0:
                     # Check if this is the round to upload
                     if (crawlingInfo.visitCurrent % int(config.cloud.uploadBatch)) == 0:
                         LOG.info('[UPLOADING_DATA]')

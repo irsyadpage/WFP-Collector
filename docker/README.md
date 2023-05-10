@@ -24,9 +24,9 @@ bash run docker build
 ```
 The above command is a shortcut to the corresponding command:
 ```
-docker build --tag wfp-collector:0.5.2 --file docker/Dockerfile .
+docker build --tag wfp-collector:0.6.5 --file docker/Dockerfile .
 ```
-A Docker image named `wfp-collector` with tag `0.5.2` will be created.
+A Docker image named `wfp-collector` with tag `0.6.5` will be created.
 
 
 ## Run Docker Container for WFP-Collector 
@@ -36,8 +36,8 @@ bash run docker container
 ```
 The above command is a shortcut to the corresponding command:
 ```
-docker run --detach --tty --interactive --cap-add=NET_ADMIN --security-opt="seccomp=unconfined" --name wfp-collector-0.5.2 wfp-collector:0.5.2
+docker run --detach --tty --interactive --cap-add=NET_ADMIN --security-opt="seccomp=unconfined" --name wfp-collector-0.6.5 wfp-collector:0.6.5
 ```
-A Docker container named `wfp-collector-0.5.2` will be started. The `--cap-add=NET_ADMIN` and `--security-opt="seccomp=unconfined"` arguments is to allow the WFP-Collector to capture network packets from a network interface.
+A Docker container named `wfp-collector-0.6.5` will be started. The `--cap-add=NET_ADMIN` and `--security-opt="seccomp=unconfined"` arguments is to allow the WFP-Collector to capture network packets from a network interface.
 
 **NOTE:** Please execute the [setup script](../setup/setup) and [test script](../test/test) in the Docker container after running it.

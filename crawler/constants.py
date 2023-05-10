@@ -2,8 +2,8 @@
 # Common Constants Definition
 ############################################################
 
-class visitStatus:
-    """ Define the state of a webpage visit """
+class status:
+    """ Define the status of a webpage visit """
     PENDING = 'PENDING' # Webpage is pending for visit
     SUCCEED = 'SUCCEED' # Webpage visit is completed successfully
     FAILED = 'FAILED' # Webpage visit is completed with failure
@@ -17,20 +17,11 @@ class share:
     PATH = 'PATH'
 
 
-class browserMode:
+class mode:
     """ Define browser's browsing mode """
     DESKTOP = 'DESKTOP'
     MOBILE = 'MOBILE'
     TABLET = 'TABLET'
-
-
-class crawlingStatus:
-    """ Crawling activity status """
-    READY = 'READY' # Crawling activity is ready to be start
-    STARTED = 'STARTED' # Crawling activity function called
-    BROWSING = 'BROWSING' # Driver "Get" to target webpage called
-    SUCCEED = 'SUCCEED' # Crawling activity completed successfully. MUST_BE_SAME_TO: visitStatus
-    FAILED = 'FAILED' # Crawling activity completed with failure. MUST_BE_SAME_TO: visitStatus
 
 
 class file:
@@ -43,8 +34,8 @@ class file:
     SKIP = 'SKIP' # (Only for HAR, PNG and PCAPNG files) Do not collect file
     
 
-class errorCause:
-    """ The error cause of a failed webpage visit """
+class error:
+    """ Define known cause of a failed webpage visit """
     GET_TIMEOUT = '[GET_TIMEOUT]'
     STEM_TIMEOUT = '[STEM_TIMEOUT]'
     CLOUD_UPLOAD_FAILED = '[CLOUD_UPLOAD_FAILED]'
@@ -57,8 +48,9 @@ class errorCause:
     MARION_DECOFAIL = '[MARION_DECOFAIL]'
     HAR_NOT_DEFINED = '[HAR_NOT_DEFINED]'
     SCREENSHOT = '[SCREENSHOT]' # Failed to take webpage screenshot
-    DEVICE_NOSPACE = '[DEVICE_NOSPACE]'
-    CHECK_LOG = '[CHECK_LOG]' # The error cause has unknown format, for more info please check log
+    DEVICE_NOSPACE = '[DEVICE_NOSPACE]' # System has lack of free storage space
+    CHECK_LOG = '[CHECK_LOG]' # The error cause is undetermined, please check log for more information
+    WAIT_ENDED = '[WAIT_ENDED]' # The visit activity ended abruptly due to executer thread stop after config.wait.webpageVisitActivity completed
     LOG_UNREADABLE  = '[LOG_UNREADABLE]' # Log file unable to be accessed or read
     LOG_EMPTY  = '[LOG_EMPTY]' # Log file has no content
     HTML_UNREADABLE  = '[HTML_UNREADABLE]' # HTML file unable to be accessed or read
@@ -81,15 +73,15 @@ class errorCause:
     # Error related to webpage content
     URL_MISMATCH  = '[URL_MISMATCH]' # Webpage URL's is non-identical to the original request URL
     ERROR_RESPONSE  = '[ERROR_RESPONSE]' # Webpage indicates error : 403 / 404 / etc
-    TOR_BLOCKED  = '[TOR_BLOCKED]' # Webpage indicates that Tor cannot access this website
+    TOR_DENIED  = '[TOR_DENIED]' # Webpage indicates that Tor user denied from accessing the webpage
     
 
-class captblock:
+class captcha:
     """ Type of Captcha """
     CAPT_CLOUDFLARE = "[CAPT_CLOUDFLARE]"
     CAPT_HCAPTCHA = "[CAPT_HCAPTCHA]"
     CAPT_IMUNIFY = "[CAPT_IMUNIFY]"
-    CAPT_SPECIFIC = "[CAPT_SPECIFIC]" # Captcha specific to website such as amazon / google
+    CAPT_SPECIFIC = "[CAPT_SPECIFIC]" # Captcha specific to website such as Amazon / Google
 
 
 class crawlingInfo:

@@ -7,7 +7,7 @@ When researching WFP on Tor, a sufficiently large and clean dataset is crucial f
 
 
 ## Version
-This WFP-Collector code version is `0.6.3`.
+This WFP-Collector code version is `0.6.5`.
 
 
 ## Repository Structure

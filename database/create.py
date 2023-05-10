@@ -109,20 +109,20 @@ def create_crawler_visit_database(sourcePath, visitDatabasePath, args):
             # Iterate each mode and append to visitDatabase
             for mode in args.mode:
                 # Build visit data format
-                visitData = {'status': const.visitStatus.PENDING, 'name': "{}_,_{}".format(
+                visitData = {'status': const.status.PENDING, 'name': "{}_,_{}".format(
                     item[0], instance), 'mode': None, 'url': item[1], 'records': []}
 
                 if mode == 'desktop':
                     visitData['name'] = visitData['name'].replace(",", "d")
-                    visitData['mode'] = const.browserMode.DESKTOP
+                    visitData['mode'] = const.mode.DESKTOP
                     visitDatabase.append(visitData.copy())
                 elif mode == 'mobile':
                     visitData['name'] = visitData['name'].replace(",", "m")
-                    visitData['mode'] = const.browserMode.MOBILE
+                    visitData['mode'] = const.mode.MOBILE
                     visitDatabase.append(visitData.copy())
                 elif mode == 'tablet':
                     visitData['name'] = visitData['name'].replace(",", "t")
-                    visitData['mode'] = const.browserMode.TABLET
+                    visitData['mode'] = const.mode.TABLET
                     visitDatabase.append(visitData.copy())
 
     # Add items to database

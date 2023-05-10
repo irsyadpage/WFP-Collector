@@ -108,17 +108,17 @@ def get_database_query(dbPath, indent=config.data.jsonIndentation):
 def read_visit_database(database, query, getVisitData=False):
     """ Get all visit data and count from database """
     visitCounter = {
-        const.visitStatus.PENDING: database.count(query.status == const.visitStatus.PENDING),
-        const.visitStatus.SUCCEED: database.count(query.status == const.visitStatus.SUCCEED),
-        const.visitStatus.FAILED: database.count(query.status == const.visitStatus.FAILED),
+        const.status.PENDING: database.count(query.status == const.status.PENDING),
+        const.status.SUCCEED: database.count(query.status == const.status.SUCCEED),
+        const.status.FAILED: database.count(query.status == const.status.FAILED),
         'TOTAL': len(database)
     }
 
     if getVisitData == True:  # Return both counter and visit data
         visitDatabase = {
-            const.visitStatus.PENDING: database.search(query.status == const.visitStatus.PENDING),
-            const.visitStatus.SUCCEED: database.search(query.status == const.visitStatus.SUCCEED),
-            const.visitStatus.FAILED: database.search(query.status == const.visitStatus.FAILED),
+            const.status.PENDING: database.search(query.status == const.status.PENDING),
+            const.status.SUCCEED: database.search(query.status == const.status.SUCCEED),
+            const.status.FAILED: database.search(query.status == const.status.FAILED),
         }
 
         return visitCounter, visitDatabase
@@ -164,12 +164,12 @@ def read_last_visit_log(crawlLogFile):
     # Step 1 - Get last line that are not empty
     # Step 2 - Parse the line using failedCauseFilter() 
     # Step 3a - If failedCauseFilter() found match, return the result
-    # Step 3b - If no match, search until last 15 non-empty lines or contain "Traceback..." & "[VISIT_EXCEPTION]" keywords
+    # Step 3b - If no match, search until formatted log is found
 
     try:
         # If the log file is empty, return errorCause
         if os.stat(crawlLogFile).st_size == 0:
-            return const.errorCause.LOG_EMPTY
+            return const.error.LOG_EMPTY
 
         # -> Read log file and get all lines
         file = open(crawlLogFile, 'r')
@@ -178,12 +178,11 @@ def read_last_visit_log(crawlLogFile):
 
         # If there is no lines, return errorCause
         if len(logLines) == 0:
-            return const.errorCause.LOG_EMPTY
+            return const.error.LOG_EMPTY
 
     except:
-        return const.errorCause.LOG_UNREADABLE
+        return const.error.LOG_UNREADABLE
 
-    nonEmptyLinesCounter = 0
     failedCause = None
 
     # -> Iterate each log's line in reversed
@@ -191,21 +190,18 @@ def read_last_visit_log(crawlLogFile):
         lineText = lineText.strip()
 
         if len(lineText) > 0:
-            nonEmptyLinesCounter += 1
-
             failedCause = failedCauseFilter(lineText)
-            if failedCause != const.errorCause.CHECK_LOG:
+            if failedCause != const.error.CHECK_LOG:
                 return failedCause
             
-            # Stop if exceed 15 lines or found keyword "traceback" or found formatted log
-            # 15 lines to ensure does not parse the previous failed visit's log
-            elif nonEmptyLinesCounter > 15 or "traceback (most recent call last)" in lineText.lower() or "[VISIT_EXCEPTION]" in lineText:
+            # Stop if formatted log found
+            elif "[VISIT_EXCEPTION]" in lineText:
                 return failedCause
            
     else:
         if failedCause == None:
             # There is only lines with empty text
-            return const.errorCause.LOG_EMPTY
+            return const.error.LOG_EMPTY
         else:
             return failedCause
 
@@ -217,58 +213,58 @@ def failedCauseFilter(errorText):
     # Start with the most obvious/explicit error that have the highest matches
     if "Timeout loading page after 300000ms" in errorText:
         # FROM -> selenium.common.exceptions.TimeoutException: Message: Timeout loading page after 300000ms
-        return const.errorCause.GET_TIMEOUT
+        return const.error.GET_TIMEOUT
 
     elif "TimedPromise timed out after" in errorText:
         # FROM -> selenium.common.exceptions.TimeoutException: Message: TimedPromise timed out after 300000 ms
-        return const.errorCause.GET_TIMEOUT
+        return const.error.GET_TIMEOUT
     
     elif "reached a 90 second timeout without success" in errorText:
         # FROM -> OSError: reached a 90 second timeout without success
-        return const.errorCause.STEM_TIMEOUT
+        return const.error.STEM_TIMEOUT
 
     elif "about:neterror?e=connectionFailure" in errorText:
         # FROM -> selenium.common.exceptions.WebDriverException: Message: Reached error page: about:neterror?e=connectionFailure&u=*****&c=UTF-8&d=Firefox can’t establish a connection to the server at *****.
-        return const.errorCause.NET_CONNFAIL
+        return const.error.NET_CONNFAIL
 
     elif "about:neterror?e=netReset" in errorText:
         # FROM -> selenium.common.exceptions.WebDriverException: Message: Reached error page: about:neterror?e=netReset&u=*****&c=UTF-8&d=The connection to the server was reset while the page was loading.
-        return const.errorCause.NET_RESET
+        return const.error.NET_RESET
 
     elif "about:neterror?e=dnsNotFound" in errorText:
         # FROM -> selenium.common.exceptions.WebDriverException: Message: Reached error page: about:neterror?e=dnsNotFound&u=*****&c=UTF-8&d=We can’t connect to the server at *****.
-        return const.errorCause.NET_DNSNOTFOUND
+        return const.error.NET_DNSNOTFOUND
 
     elif "about:neterror?e=nssFailure2" in errorText:
         # FROM -> selenium.common.exceptions.WebDriverException: Message: Reached error page: about:neterror?e=nssFailure2&u=*****&c=UTF-8&d=%20
-        return const.errorCause.NET_NSSFAIL
+        return const.error.NET_NSSFAIL
 
     elif "about:neterror?e=netTimeout" in errorText:
         # FROM -> selenium.common.exceptions.WebDriverException: Message: Reached error page: about:neterror?e=netTimeout&u=*****&c=UTF-8&d=The server at ***** is taking too long to respond.
-        return const.errorCause.NET_TIMEOUT
+        return const.error.NET_TIMEOUT
     
     elif "about:neterror?e=unknownProtocolFound" in errorText:
         # FROM -> selenium.common.exceptions.WebDriverException: Message: Reached error page: about:neterror?e=unknownProtocolFound&u=*****&c=UTF-8&d=Firefox%20doesn%E2%80%99t%20know%20how%20to%20open%20this%20address%2C%20because%2
-        return const.errorCause.UNKNOWN_PROTOCOL
+        return const.error.UNKNOWN_PROTOCOL
 
     elif "Failed to decode response from marionette" in errorText:
         # FROM -> selenium.common.exceptions.WebDriverException: Message: Failed to decode response from marionette
-        return const.errorCause.MARION_DECOFAIL
+        return const.error.MARION_DECOFAIL
     
     elif "HAR is not defined" in errorText:
         # FROM -> selenium.common.exceptions.JavascriptException: Message: ReferenceError: HAR is not defined
-        return const.errorCause.HAR_NOT_DEFINED
+        return const.error.HAR_NOT_DEFINED
     
     elif "remote/content/marionette/capture.js" in errorText:
         # FROM -> selenium.common.exceptions.WebDriverException: Message: [Exception... "Failure"  nsresult: "0x80004005 (NS_ERROR_FAILURE)"  location: "JS frame :: chrome://remote/content/marionette/capture.js :: capture.canvas :: line 143"  data: no]
-        return const.errorCause.SCREENSHOT
+        return const.error.SCREENSHOT
 
     elif "No space left on device" in errorText:
         # FROM -> OSError: [Errno 28] No space left on device: '*****'
-        return const.errorCause.DEVICE_NOSPACE
+        return const.error.DEVICE_NOSPACE
 
     else:  # No known text pattern, return 'CHECK_LOG' flag
-        return const.errorCause.CHECK_LOG
+        return const.error.CHECK_LOG
 
 
 def create_logger(fileName, logName):
@@ -379,7 +375,7 @@ def start_dumpcap_process(pcapFilePath):
         dumpcapTimeout -= 0.1
 
     if dumpcapTimeout < 0:
-        raise ErrorFound(const.errorCause.DUMPCAP_START_TIMEOUT)
+        raise ErrorFound(const.error.DUMPCAP_START_TIMEOUT)
     else:
         return dumpcapProcess
 
@@ -496,9 +492,9 @@ def process_collected_file(LOG, filePath, fileConfig, visitStatus, missingWarnin
             pass  # Do nothing
         elif fileConfig == const.file.SAVE_COMPRESS:
             compress_file(LOG, filePath, fileName)
-        elif fileConfig == const.file.COMPRESS_REMOVE_SUCCEED and visitStatus != const.crawlingStatus.SUCCEED:
+        elif fileConfig == const.file.COMPRESS_REMOVE_SUCCEED and visitStatus != const.status.SUCCEED:
             compress_file(LOG, filePath, fileName)
-        elif (fileConfig == const.file.REMOVE) or ((fileConfig == const.file.REMOVE_SUCCEED or fileConfig == const.file.COMPRESS_REMOVE_SUCCEED) and visitStatus == const.crawlingStatus.SUCCEED):
+        elif (fileConfig == const.file.REMOVE) or ((fileConfig == const.file.REMOVE_SUCCEED or fileConfig == const.file.COMPRESS_REMOVE_SUCCEED) and visitStatus == const.status.SUCCEED):
             LOG.info("[REMOVING_COLLECTED_FILE]: {}".format(fileName))
             os.remove(filePath)
     else:  # File not exist

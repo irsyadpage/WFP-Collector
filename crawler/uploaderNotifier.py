@@ -16,7 +16,7 @@ def upload_data(silentMode=False):
 
     # Copy database file if enable
     if config.cloud.uploadDatabase == True:
-        copy2(config.path.database, os.path.join(config.path.output, config.main.statusFilename))
+        copy2(config.path.database, os.path.join(config.path.output, config.main.crawlerDatabaseFilename))
 
     # Check if called with silent flag
     silentFlag = '' if silentMode == True else '-P'
@@ -25,12 +25,12 @@ def upload_data(silentMode=False):
     if config.cloud.deleteUploaded == True:
         # Main log should not be deleted (by move command)
         command = 'rclone move -L {} "{}" "{}" --exclude "{}"'.format(
-            silentFlag, config.path.output, config.cloud.uploadPath, config.main.logFilename)
+            silentFlag, config.path.output, config.cloud.uploadPath, config.main.crawlerLogFilename)
         exitCode = os.system(command)
 
         # Upload main log separately
         command = 'rclone copy -L {} "{}" "{}"'.format(silentFlag, os.path.join(config.path.output,
-                                                       config.main.logFilename), config.cloud.uploadPath)
+                                                       config.main.crawlerLogFilename), config.cloud.uploadPath)
         exitCode = os.system(command)
     else:
         command = 'rclone copy -L {} "{}" "{}"'.format(silentFlag, config.path.output, config.cloud.uploadPath)
@@ -41,7 +41,7 @@ def upload_data(silentMode=False):
     if config.cloud.notifyOnFailed == True and exitCode > 0:
         notify_cloud_upload_failure()
     if config.cloud.stopCrawlingOnFailed == True and exitCode > 0:
-        raise Exception(const.errorCause.CLOUD_UPLOAD_FAILED)
+        raise Exception(const.error.CLOUD_UPLOAD_FAILED)
 
 
 def check_cloud_data():
@@ -70,12 +70,13 @@ def notify_crawler_ended(crawlingInfo: const.crawlingInfo):
     print("[NOTIFY_CRAWLER_END]")
 
     # Set crawler status
-    crawlerStatus = 'FINISHED' if crawlingInfo.isCrawlerEnded == True or crawlingInfo.visitAvailable == 0 else 'TERMINATED'
+    if crawlingInfo.isCrawlerEnded == False:
+        crawlerStatus = 'TERMINATED'
+    elif crawlingInfo.visitStatus == const.status.FAILED:
+        crawlerStatus = 'REPEAT'
+    else:
+        crawlerStatus = 'COMPLETED'
 
-    # Set repeatFailed marker
-    repeatFailed = ""
-    if crawlingInfo.visitStatus == const.visitStatus.FAILED:
-        repeatFailed = " | Repeat Failed"
     # Calculate current visit percentage
     if crawlingInfo.visitAvailable > 0:
         progressPercentage = round(crawlingInfo.visitCurrent / crawlingInfo.visitAvailable * 100, 1)
@@ -83,22 +84,21 @@ def notify_crawler_ended(crawlingInfo: const.crawlingInfo):
         progressPercentage = 0
 
     # Calculate percentages
-    succeedPercentage = round(crawlingInfo.visitCounter[const.visitStatus.SUCCEED] / crawlingInfo.visitCounter['TOTAL'] * 100, 1)
-    failedPercentage = round(crawlingInfo.visitCounter[const.visitStatus.FAILED] / crawlingInfo.visitCounter['TOTAL'] * 100, 1)
+    succeedPercentage = round(crawlingInfo.visitCounter[const.status.SUCCEED] / crawlingInfo.visitCounter['TOTAL'] * 100, 1)
+    failedPercentage = round(crawlingInfo.visitCounter[const.status.FAILED] / crawlingInfo.visitCounter['TOTAL'] * 100, 1)
 
     # Build notification message
-    message = "{} | {} | {}{}\n{}: {}/{} ({}%)\n--------------------\nTotal Visit: {}\nSucceed: {} ({}%)\nFailed: {} ({}%)".format(crawlingInfo.hostname,
+    message = "{} | {} | {}\n{}: {}/{} ({}%)\n------------------------------\nTotal Visit: {}\nSucceed: {} ({}%)\nFailed: {} ({}%)".format(crawlingInfo.hostname,
                                                                    crawlingInfo.label,
                                                                    crawlingInfo.lastUpdate,
-                                                                   repeatFailed,
                                                                    crawlerStatus,
                                                                    crawlingInfo.visitCurrent,
                                                                    crawlingInfo.visitAvailable,
                                                                    progressPercentage,
                                                                    crawlingInfo.visitCounter['TOTAL'],
-                                                                   crawlingInfo.visitCounter[const.visitStatus.SUCCEED],
+                                                                   crawlingInfo.visitCounter[const.status.SUCCEED],
                                                                    succeedPercentage,
-                                                                   crawlingInfo.visitCounter[const.visitStatus.FAILED],
+                                                                   crawlingInfo.visitCounter[const.status.FAILED],
                                                                    failedPercentage )
 
     # Call Telegram Bot API

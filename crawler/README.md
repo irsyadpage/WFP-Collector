@@ -54,6 +54,7 @@ By default, the WFP-Collector stores all collected data files from the crawling 
 "data.html": "SAVE_COMPRESS",
 "data.har": "SAVE_COMPRESS",
 "data.screenshotVisible": "SAVE_COMPRESS",
+"data.activity": "SAVE_COMPRESS",
 "data.visitLog": "SAVE_COMPRESS",
 "data.stemLog": "SAVE_COMPRESS",
 "data.tbdLog": "SAVE_COMPRESS",
@@ -71,12 +72,12 @@ If the user intends to compress the full webpage screenshot, change the `SAVE` v
 
 
 ## Filtering and Validation
-The data filtering and validation procedures in [validation.py](validation.py) are mostly related to the WFP experiment. Any additional procedures can be quickly added to the [validation.py](validation.py) file if needed. By default, WFP-Collector ensures that the visited webpage does not contain error webpage response, Tor-blocked content, and CAPTCHA-related content. In addition, WFP-Collector validates the visited webpage's URL by ensuring it is identical to the requested URL based on the following criteria:
-- `protocol` - The URL's protocol (e.g. `http` or `https`)
-- `subdomain` - The URL's subdomain (e.g. `forums.news` in `forums.news.cnn.com`)
-- `domain` - The URL's domain (e.g. `cnn` in `forums.news.cnn.com`)
+The data filtering and validation procedures in [validation.py](validation.py) are mostly related to the WFP experiment. Any additional procedures can be quickly added to the [validation.py](validation.py) file if needed. By default, WFP-Collector ensures that the visited webpage does not contain error webpage response, Tor-denied content, and CAPTCHA-related content. In addition, WFP-Collector validates the visited webpage's URL by ensuring it is identical to the requested URL based on the following criteria:
+- `protocol` - The URL's protocol (e.g. `https` or `http`)
+- `subdomain` - The URL's subdomain (e.g. `www.blog` in `www.blog.example.com`)
+- `domain` - The URL's domain (e.g. `example` in `www.blog.example.com`)
 - `suffix` - The URL's suffix (e.g. `com`, `net` or `co.uk`)
-- `path` - The URL's path (e.g. `/3/library/urllib.parse.html` in `https://docs.python.org/3/library/urllib.parse.html`)
+- `path` - The URL's path (e.g. `/category/article.html` in `https://www.blog.example.com/category/article.html`)
 
 By default, WFP-Collector only uses `protocol` and `domain` criteria to check the identicalness between the request and webpage URLs. To enable a check on all criteria check, add the following options to the `config` object in the [config.json](../config.json) file:
 
@@ -108,6 +109,6 @@ NOTE: All the above value is in byte unit, except for `"minCapturedPackets"` whi
 
 ## Tips and Tricks
 * All configurations in [configurations.py](configurations.py) can be overridden by adding an option to the `config` object in [config.json](../config.json) file. Certain possible value for the option is defined in [constants.py](constants.py).
-* The `visitStatus` for each visit instance has 3 possible statuses: `PENDING`, `COMPLETED` and `FAILED`, as defined in [constants.py](constants.py).
-* Once a webpage visit is completed, the WFP-Collector will upload the collected data to the cloud. Modify the `cloud.uploadBatch` option if you want to upload only after a certain number of completed webpage visits.
+* The `status` for each visit instance has 3 possible value: `PENDING`, `SUCCEED` and `FAILED`, as defined in [constants.py](constants.py).
+* By default, the WFP-Collector will upload the collected data to the cloud after ten consecutive webpage visits. Modify the `cloud.uploadBatch` option if the user intends to trigger cloud upload on different numbers of completed visits.
 

@@ -46,7 +46,7 @@ def init_config(checkArguments=False):
 
         # Set arguments config
         if args.repeatFailed == True:
-            config.crawler.visitStatus = const.visitStatus.FAILED
+            config.crawler.visitStatus = const.status.FAILED
         if args.display == True:
             config.crawler.useVirtualDisplay = False
         config.main.label = args.label
@@ -72,13 +72,23 @@ def init_config(checkArguments=False):
 def preliminary_check():
     """ Execute preliminary checking before execute crawling activity """
 
+    # Ensure visit status only PENDING or FAILED
+    if config.crawler.visitStatus != const.status.PENDING and config.crawler.visitStatus != const.status.FAILED:
+        print("ERROR: [VISIT_STATUS] -> Only visit status PENDING and FAILED is accepted.")
+        return False
+        
+    # Ensure packet filter only enabled if knownGuardList enabled
+    if config.pcap.filter == True and config.data.saveKnownGuardList != True:
+        print("ERROR: [PACKET_FILTER] -> config.pcap.filter can be enabled only when config.data.saveKnownGuardList is enabled.")
+        return False
+
     # Ensure label has no whitespace character
     for character in config.main.label:
         if character.isspace() == True:
-            print("[ERROR_LABEL_CHAR] -> Label string (main.config.label) cannot contain whitespace.")
+            print("ERROR: [LABEL_CHARACTER] -> Label string (main.config.label) cannot contain whitespace.")
             return False
 
-    # Check if MAX_VISIT_RUN out of range
+    # Check if maxVisitRepeat out of range
     if config.crawler.maxVisitRepeat > 100 or config.crawler.maxVisitRepeat < 0:
         print("ERROR: [ROUND_OUT_OF_RANGE] -> Please set the number of round between 1 and 100.")
         return False

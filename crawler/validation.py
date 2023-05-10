@@ -47,9 +47,9 @@ def check_error_response(webpageContent, visitData):
 
     pageTitle = visitData['pageTitle'].lower()
     if "error" in pageTitle:
-        return const.errorCause.ERROR_RESPONSE
+        return const.error.ERROR_RESPONSE
     elif "not found" in pageTitle:
-        return const.errorCause.ERROR_RESPONSE
+        return const.error.ERROR_RESPONSE
 
     # No error response was found
     return True
@@ -58,37 +58,35 @@ def check_error_response(webpageContent, visitData):
 def check_captcha_webpage(webpageContent, visitData):
     """ Check for captcha webpage """
 
-    # Check page title for known captcha/blocked
+    # Check page title for known captcha keywords
     if "Attention Required! | Cloudflare" in visitData['pageTitle']:
-        return const.captblock.CAPT_CLOUDFLARE
+        return const.captcha.CAPT_CLOUDFLARE
     elif "Captcha Challenge" in visitData['pageTitle']:
-        return const.captblock.CAPT_HCAPTCHA
+        return const.captcha.CAPT_HCAPTCHA
     elif "Captcha" in visitData['pageTitle']:
-        return const.captblock.CAPT_IMUNIFY
-
+        return const.captcha.CAPT_IMUNIFY
     elif "Verify your identity" in visitData['pageTitle']:  # From walmart.com
-        return const.captblock.CAPT_SPECIFIC
-
+        return const.captcha.CAPT_SPECIFIC
     elif visitData['url'].lower() in visitData['pageTitle'].lower():  # Google & Amazon - The title has the URL value
-        return const.captblock.CAPT_SPECIFIC
+        return const.captcha.CAPT_SPECIFIC
 
     # No Captcha was found
     return True
 
 
-def check_tor_blocked(webpageContent, visitData):
-    """ Check for webpage that block Tor """
+def check_tor_denied(webpageContent, visitData):
+    """ Check for webpage that denied Tor """
 
     pageTitle = visitData['pageTitle'].lower()
 
     if "access denied" in pageTitle:
-        return const.errorCause.TOR_BLOCKED
+        return const.error.TOR_DENIED
     elif "blocked" in pageTitle:
-        return const.errorCause.TOR_BLOCKED
+        return const.error.TOR_DENIED
     elif "forbidden" in pageTitle:
-        return const.errorCause.TOR_BLOCKED
+        return const.error.TOR_DENIED
 
-    # No Tor-Blocked was found
+    # No Tor-denied was found
     return True
 
 
@@ -97,7 +95,7 @@ def validate_webpage_content(webpageFilePath, visitData):
 
     # Check webpage file
     if os.stat(webpageFilePath).st_size == 0:
-        raise ErrorFound(const.errorCause.HTML_EMPTY)
+        raise ErrorFound(const.error.HTML_EMPTY)
 
     # Read webpage file
     webpageFile = open(webpageFilePath, 'r')
@@ -106,26 +104,26 @@ def validate_webpage_content(webpageFilePath, visitData):
 
     # Check for error response webpage
     if config.validate.errorResponse == True:
-        checkStatus = check_error_response(webpageContent, visitData)
-        if checkStatus != True:
-            raise ErrorFound(checkStatus)
+        errorResponseCheck = check_error_response(webpageContent, visitData)
+        if errorResponseCheck != True:
+            raise ErrorFound(errorResponseCheck)
 
-    # Check for captcha blocking content
+    # Check for CAPTCHA content
     if config.validate.webpageCaptcha == True:
-        checkStatus = check_captcha_webpage(webpageContent, visitData)
-        if checkStatus != True:
-            raise ErrorFound(checkStatus)
+        captchaCheck = check_captcha_webpage(webpageContent, visitData)
+        if captchaCheck != True:
+            raise ErrorFound(captchaCheck)
 
-    # Check for Tor-blocked content
-    if config.validate.webpageBlocked == True:
-        checkStatus = check_tor_blocked(webpageContent, visitData)
-        if checkStatus != True:
-            raise ErrorFound(checkStatus)
+    # Check for Tor-denied content
+    if config.validate.webpageDenied == True:
+        torDeniedCheck = check_tor_denied(webpageContent, visitData)
+        if torDeniedCheck != True:
+            raise ErrorFound(torDeniedCheck)
 
     # Check webpage URL
-    checkStatus = check_webpage_url(visitData)
-    if checkStatus != True:
-        raise ErrorFound(const.errorCause.URL_MISMATCH)
+    webpageUrlCheck = check_webpage_url(visitData)
+    if webpageUrlCheck != True:
+        raise ErrorFound(const.error.URL_MISMATCH)
     
 
 def filter_pcap_file(pcapFilePath, visitData):
@@ -134,18 +132,13 @@ def filter_pcap_file(pcapFilePath, visitData):
     if os.path.isfile(pcapFilePath):
         visitData['pcapRawSize'] = os.path.getsize(pcapFilePath)
 
-        # Save raw pcap
-        if config.pcap.saveRaw == True:
-            pcapRaw = os.path.splitext(pcapFilePath)[0] + '.raw.pcapng'
-            copyfile(pcapFilePath, pcapRaw)
-
         # Read and filter pcap
         pcapFiltered = []
         with PcapReader(pcapFilePath) as pcapReader:
             for packet in pcapReader:
                 if 'TCP' in packet:
                     ip = packet.payload
-                    if ip.dst in visitData['guardList'] or ip.src in visitData['guardList']:
+                    if ip.dst in visitData['knownGuardList'] or ip.src in visitData['knownGuardList']:
                         # Remove TCP payload
                         if config.pcap.removePayload == True:
                             tcp = ip.payload
@@ -156,7 +149,7 @@ def filter_pcap_file(pcapFilePath, visitData):
 
         visitData['pcapSize'] = os.path.getsize(pcapFilePath)
     else:
-        raise ErrorFound(const.errorCause.DUMPCAP_MISSING_FILE)
+        raise ErrorFound(const.error.DUMPCAP_MISSING_FILE)
 
 
 def check_pcap_packet_count(LOG, pcapFilePath):
@@ -170,10 +163,10 @@ def check_pcap_packet_count(LOG, pcapFilePath):
 
         if packetCount < config.validate.minCapturedPackets:
             LOG.error("{}: Captured packets ({}) is lower than {}".format(
-                const.errorCause.MIN_PACKET_COUNT, packetCount, config.validate.minCapturedPackets))
-            raise ErrorFound(const.errorCause.MIN_PACKET_COUNT)
+                const.error.MIN_PACKET_COUNT, packetCount, config.validate.minCapturedPackets))
+            raise ErrorFound(const.error.MIN_PACKET_COUNT)
     else:
-        raise ErrorFound(const.errorCause.DUMPCAP_MISSING_FILE)
+        raise ErrorFound(const.error.DUMPCAP_MISSING_FILE)
 
 
 def check_file_size(LOG, filePath, fileConfig, minimumSize, missingError=False):
@@ -187,10 +180,10 @@ def check_file_size(LOG, filePath, fileConfig, minimumSize, missingError=False):
     if os.path.isfile(filePath):
         # Compare the minimum size
         if os.stat(filePath).st_size < minimumSize:
-            LOG.error("{}: {} is smaller than {} bytes".format(const.errorCause.MIN_FILE_SIZE, fileName, minimumSize))
-            raise ErrorFound(const.errorCause.MIN_FILE_SIZE)
+            LOG.error("{}: {} is smaller than {} bytes".format(const.error.MIN_FILE_SIZE, fileName, minimumSize))
+            raise ErrorFound(const.error.MIN_FILE_SIZE)
 
     else:  # File not exist
         if missingError == True:
-            LOG.error("{}: {}".format(const.errorCause.MISSING_COLLECTED_FILE, fileName))
-            raise ErrorFound(const.errorCause.MISSING_COLLECTED_FILE)
+            LOG.error("{}: {}".format(const.error.MISSING_COLLECTED_FILE, fileName))
+            raise ErrorFound(const.error.MISSING_COLLECTED_FILE)
