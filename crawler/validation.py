@@ -56,9 +56,9 @@ def check_error_response(webpageContent, visitData):
 
 
 def check_captcha_webpage(webpageContent, visitData):
-    """ Check for captcha webpage """
+    """ Check for CAPTCHA-related webpage """
 
-    # Check page title for known captcha keywords
+    # Check page title for known CAPTCHA keywords
     if "Attention Required! | Cloudflare" in visitData['pageTitle']:
         return const.captcha.CAPT_CLOUDFLARE
     elif "Captcha Challenge" in visitData['pageTitle']:
@@ -70,7 +70,7 @@ def check_captcha_webpage(webpageContent, visitData):
     elif visitData['url'].lower() in visitData['pageTitle'].lower():  # Google & Amazon - The title has the URL value
         return const.captcha.CAPT_SPECIFIC
 
-    # No Captcha was found
+    # No CAPTCHA was found
     return True
 
 

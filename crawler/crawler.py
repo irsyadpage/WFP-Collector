@@ -135,7 +135,7 @@ def execute_webpage_visit_activity(visitData, shareDict):
                     if routerStatus.address not in visitData['knownGuardList']:
                         visitData['knownGuardList'].append(routerStatus.address)
 
-            # Get information on currently available Tor Circuits
+            # Get information on currently available Tor circuits
             visitData['circuitList'] = {}
             for circuit in controller.get_circuits():
                 circuitInfo = {
@@ -393,7 +393,7 @@ def manage_crawling_activity():
 
                 # Phase 4 - Post-processing Collected Data & File ################################################################################
                 try:
-                    # -> Remove the Tor Guard list and Tor Circuit list
+                    # -> Remove the Tor Guard list and Tor circuit list
                     if config.data.saveKnownGuardList != True and 'knownGuardList' in visitData:
                         del visitData['knownGuardList']
                     if config.data.saveCircuitList != True and 'circuitList' in visitData:

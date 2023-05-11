@@ -106,7 +106,7 @@ class data:
     screenshotFull: const.file = const.file.SKIP
     # Store the list of Tor Guard's IP Address
     saveKnownGuardList: bool = True
-    # Store the list of available Tor Circuits information
+    # Store the list of available Tor circuits information
     saveCircuitList: bool = True
     # Default is 2. None for most compact representation and decrease file size
     jsonIndentation: int = 2
@@ -139,7 +139,7 @@ class pcap:
     # [Value in second] Time to wait for Dumpcap to start
     startTimeout: float = 10.0
     # Remove packets that are unrelated to IPs in 'knownGuardList'
-    filter: bool = False
+    filter: bool = True
     # Remove TCP payload/data
     removePayload: bool = False
     # Default localhost IP
@@ -158,7 +158,7 @@ class validate:
         'suffix': False,
         'path': False,
     }
-    # Check for error respond webpage
+    # Check for error response webpage
     errorResponse: bool = True
     # Check for CAPTCHA or similar bots-blocker
     webpageCaptcha: bool = True
@@ -167,7 +167,7 @@ class validate:
     # Minimum number of packets in the captured pcapng file
     minCapturedPackets: int = 50  # (Sirinam et al., 2018)
     # [Value in byte] Minimum file size for .html file.
-    minSizeHTML: int = 10
+    minSizeHTML: int = 0
     # [Value in byte] Minimum file size for .png file.
     minSizePNG: int = 0
     # [Value in byte] Minimum file size for .har file.
