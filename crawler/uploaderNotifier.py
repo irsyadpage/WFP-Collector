@@ -58,7 +58,7 @@ def notify_cloud_upload_failure():
     print("[NOTIFY_CLOUD_UPLOAD_FAILURE]")
 
     # Build message
-    message = "ERROR: Cloud Upload | {} | {} | {}".format(config.main.hostname, config.main.label, get_timestamp())
+    message = "{} | {} | {}\nERROR: Cloud Upload".format(config.main.hostname, config.main.label, get_timestamp())
 
     # Call Telegram Bot API
     call_telegram_bot_api(message)

@@ -27,7 +27,6 @@ def execute_webpage_visit_activity(visitData, shareDict):
     """ Execute webpage visit activity """
 
     # Create activity log file and start logging
-    # LOG is for debugging when activity is crashed and activity failed to be written on permanent storage
     LOG = create_logger(shareDict[const.share.PATH]['visit'], 'VISIT')
     LOG.info('[VISIT_START]')
 
@@ -344,10 +343,6 @@ def manage_crawling_activity():
                         shareDict[const.share.STATUS] == const.status.FAILED
                         shareDict[const.share.CAUSE] = const.error.ALIVE_EXECUTER if aliveApplicationCounter > 0 else const.error.ALIVE_APP_EXECUTER
 
-                else:  # Executer thread ended abruptly due to timeout (config.wait.webpageVisitActivity) before able to set status as SUCCEED
-                    shareDict[const.share.STATUS] == const.status.FAILED
-                    shareDict[const.share.CAUSE] = const.error.WAIT_ENDED
-
                 # Phase 3 - Filter and Validate Collected Data ################################################################################
 
                 # -> Proceed only on successful visit
@@ -361,7 +356,7 @@ def manage_crawling_activity():
                             LOG.info('[FILTER_DUMPCAP]')
                             filter_pcap_file(shareDict[const.share.PATH]['pcap'], visitData)
 
-                        # -> Check if Webpage is empty, tor-denied or behind CAPTCHA-related page
+                        # -> Check if webpage is empty, Tor-denied or contain CAPTCHA-related content
                         LOG.info('[VALIDATE_WEBPAGE]')
                         validate_webpage_content(shareDict[const.share.PATH]['html'], visitData)
 

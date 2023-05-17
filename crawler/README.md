@@ -72,7 +72,7 @@ If the user intends to compress the full webpage screenshot, change the `SAVE` v
 
 
 ## Filtering and Validation
-The data filtering and validation procedures in [validation.py](validation.py) are mostly related to the WFP experiment. Any additional procedures can be quickly added to the [validation.py](validation.py) file if needed. By default, WFP-Collector ensures that the visited webpage does not contain error webpage response, Tor-denied content, and CAPTCHA-related content. In addition, WFP-Collector validates the visited webpage's URL by ensuring it is identical to the requested URL based on the following criteria:
+The data filtering and validation procedures in [validation.py](validation.py) are mostly related to the WFP experiment. Any additional procedures can be quickly added to the [validation.py](validation.py) file if needed. By default, WFP-Collector ensures that the visited webpage does not contain error webpage response, Tor-denied content, and CAPTCHA content. In addition, WFP-Collector validates the visited webpage's URL by ensuring it is identical to the requested URL based on the following criteria:
 - `protocol` - The URL's protocol (e.g. `https` or `http`)
 - `subdomain` - The URL's subdomain (e.g. `www.blog` in `www.blog.example.com`)
 - `domain` - The URL's domain (e.g. `example` in `www.blog.example.com`)

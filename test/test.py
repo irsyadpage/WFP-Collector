@@ -23,7 +23,7 @@ from functions import *
 from uploaderNotifier import call_telegram_bot_api
 
 # Set the test label and filename prefix
-TEST_LABEL = 'TEST_' + str(time.time()).split('.')[0]
+TEST_LABEL = 'Test_' + str(time.time()).split('.')[0]
 TEST_CRAWLER_FILENAME_PREFIX = 'test_d_1'
 
 # Path related to testing process
@@ -312,7 +312,7 @@ def test_telegram_notification():
     """ Ensure the Telegram notification feature is functional """
 
     try:
-        message = "{} | {} | {} | Telegram Notification Test".format(
+        message = "{} | {} | {}\nTEST: Telegram Notification".format(
             config.main.hostname, TEST_LABEL, get_timestamp())
         call_telegram_bot_api(message, True)
         return True
