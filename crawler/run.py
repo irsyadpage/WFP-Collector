@@ -2,7 +2,7 @@
 # Check Crawling Configurations And Start Crawler
 ############################################################
 
-import argparse
+import sys, argparse
 from datetime import timedelta
 
 # Import project module
@@ -12,17 +12,16 @@ from crawler import *
 def init_config(checkArguments=False):
     """ Initialize all necessary configuration """
 
-    # -- Step 1 -> Set default configuration -- #
-    # Default crawling activity label
-    config.main.label = 'Batch_A'
-    # Default visit database filename
-    config.main.visitDatabaseFilename = 'visit_database.json'
-
-    # -- Step 2 -> Parse configuration file (config.json) -- #
-    if parse_config_file() == False:
-        return False
-
-    # -- Step 3 -> Parse command arguments -- #
+    # -- Step 1 -> Parse configuration file (config.json) -- #
+    if '-h' in sys.argv or '--help' in sys.argv:
+        pass # Skip config file check if -h or --help argument exist
+    else:
+        print("Checking config...")
+        if parse_config_file() == False:
+            # Configuration contains error(s)
+            return False
+        
+    # -- Step 2 -> Parse command arguments -- #
     if checkArguments:
         # Define arguments parser
         parser = argparse.ArgumentParser(description='Execute crawling activity.', add_help=False)
@@ -58,7 +57,7 @@ def init_config(checkArguments=False):
         if args.test == True:
             config.main.test = True
 
-    # -- Step 4 -> Set runtime-related configuration -- #
+    # -- Step 3 -> Set runtime-related configuration -- #
     if len(config.path.database) == 0:
         config.path.database = os.path.join(config.path.project, 'database', config.main.visitDatabaseFilename)
     if len(config.path.output) == 0:
@@ -130,7 +129,6 @@ def run():
     """ Initiate pre-crawling checking """
 
     # Initiate configuration
-    print("Checking config...")
     if init_config(True) == True:
 
         print("Checking data...")
