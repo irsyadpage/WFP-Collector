@@ -14,11 +14,11 @@ class share:
     STATUS = 'STATUS'
     CAUSE = 'CAUSE' # Cause for failed status
     DATA = 'DATA'
-    PATH = 'PATH'
+    PATH = 'PATH' # File path for a visit item
 
 
 class mode:
-    """ Define browser's browsing mode """
+    """ Define webpage browsing mode """
     DESKTOP = 'DESKTOP'
     MOBILE = 'MOBILE'
     TABLET = 'TABLET'
@@ -27,7 +27,7 @@ class mode:
 class file:
     """ Define file handling after visit """
     SAVE = 'SAVE' # Always keep file
-    SAVE_COMPRESS = 'SAVE_COMPRESS' # Always keep file
+    COMPRESS = 'COMPRESS' # Always keep compressed file
     REMOVE = 'REMOVE' # Always remove file
     REMOVE_SUCCEED = 'REMOVE_SUCCEED' # Remove file on successful visit
     COMPRESS_REMOVE_SUCCEED = 'COMPRESS_REMOVE_SUCCEED' # Remove file on successful visit or compress file on failed visit
@@ -36,9 +36,24 @@ class file:
 
 class error:
     """ Define known cause of a failed webpage visit """
+    # Error related to child thread process
+    ALIVE_APP = '[ALIVE_APP]' # There is alive app
+    ALIVE_APP_EXECUTER = '[ALIVE_APP_EXECUTER]' # There are alive app and executer
+    ALIVE_EXECUTER = '[ALIVE_EXECUTER]' # There is alive executer
+    
+    # Error related to Dumpcap
+    DUMPCAP_START_FAILED  = '[DUMPCAP_START_FAILED]'
+    DUMPCAP_START_TIMEOUT  = '[DUMPCAP_START_TIMEOUT]'
+    DUMPCAP_MISSING_FILE  = '[DUMPCAP_MISSING_FILE]'
+
+    # Error related to log files
+    CHECK_LOG = '[CHECK_LOG]' # The error cause is undetermined, please check log for more information
+    LOG_UNREADABLE  = '[LOG_UNREADABLE]' # Log file unable to be accessed or read
+    LOG_EMPTY  = '[LOG_EMPTY]' # Log file has no content
+
+    # Error inspect by failedCauseFilter()
     GET_TIMEOUT = '[GET_TIMEOUT]'
     STEM_TIMEOUT = '[STEM_TIMEOUT]'
-    CLOUD_UPLOAD_FAILED = '[CLOUD_UPLOAD_FAILED]'
     NET_CONNFAIL = '[NET_CONNFAIL]'
     NET_RESET = '[NET_RESET]'
     NET_DNSNOTFOUND = '[NET_DNSNOTFOUND]'
@@ -49,10 +64,8 @@ class error:
     HAR_NOT_DEFINED = '[HAR_NOT_DEFINED]'
     SCREENSHOT = '[SCREENSHOT]' # Failed to take webpage screenshot
     DEVICE_NOSPACE = '[DEVICE_NOSPACE]' # System has lack of free storage space
-    CHECK_LOG = '[CHECK_LOG]' # The error cause is undetermined, please check log for more information
-    WAIT_ENDED = '[WAIT_ENDED]' # The visit activity ended abruptly due to executer thread stop after config.wait.webpageVisitActivity completed
-    LOG_UNREADABLE  = '[LOG_UNREADABLE]' # Log file unable to be accessed or read
-    LOG_EMPTY  = '[LOG_EMPTY]' # Log file has no content
+    
+    # Error related to data validation
     HTML_UNREADABLE  = '[HTML_UNREADABLE]' # HTML file unable to be accessed or read
     HTML_EMPTY  = '[HTML_EMPTY]' # HTML file has no content
     MIN_PACKET_COUNT  = '[MIN_PACKET_COUNT]' # Captured packets count lower than the minimum acceptable count
@@ -60,28 +73,19 @@ class error:
     MISSING_COLLECTED_FILE = '[MISSING_COLLECTED_FILE]' # Expected collected file is missing
     INVALID_JSON  = '[INVALID_JSON]' # Log file has invalid json content
     
-    # Error related to child process
-    ALIVE_APP = '[ALIVE_APP]' # There is alive app
-    ALIVE_APP_EXECUTER = '[ALIVE_APP_EXECUTER]' # There are alive app and executer
-    ALIVE_EXECUTER = '[ALIVE_EXECUTER]' # There is alive executer
-
-    # Error related to Dumpcap
-    DUMPCAP_START_FAILED  = '[DUMPCAP_START_FAILED]'
-    DUMPCAP_START_TIMEOUT  = '[DUMPCAP_START_TIMEOUT]'
-    DUMPCAP_MISSING_FILE  = '[DUMPCAP_MISSING_FILE]'
-
-    # Error related to webpage content
-    URL_MISMATCH  = '[URL_MISMATCH]' # Webpage URL's is non-identical to the original request URL
+    # Error related to webpage content (validation)
     ERROR_RESPONSE  = '[ERROR_RESPONSE]' # Webpage indicates error : 403 / 404 / etc
     TOR_DENIED  = '[TOR_DENIED]' # Webpage indicates that Tor user denied from accessing the webpage
+    URL_MISMATCH  = '[URL_MISMATCH]' # Webpage URL's is non-identical to the original request URL
     
-
-class captcha:
-    """ Type of Captcha """
+    # Error related to CAPTCHA content (validation)
     CAPT_CLOUDFLARE = "[CAPT_CLOUDFLARE]"
     CAPT_HCAPTCHA = "[CAPT_HCAPTCHA]"
     CAPT_IMUNIFY = "[CAPT_IMUNIFY]"
     CAPT_SPECIFIC = "[CAPT_SPECIFIC]" # Captcha specific to website such as Amazon / Google
+
+    # Error related to cloud upload
+    CLOUD_UPLOAD_FAILED = '[CLOUD_UPLOAD_FAILED]'
 
 
 class crawlingInfo:

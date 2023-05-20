@@ -54,7 +54,7 @@ class wait:
     windowResize: int = 1
     # [Value in second] To ensure webpage load completely.
     afterWebpageLoad: int = 5  # Based on Juarez et al. (2014)
-    # [Value in second] Wait for the whole webpage visit activity to completed. Context: STEM timeout at 90 seconds and Selenium will timeout at 300 seconds
+    # [Value in second] Wait for the whole webpage visit activity to completed. Context: STEM connecting timeout = 90 seconds and Selenium webpage loading timeout = 300 seconds
     webpageVisitActivity: int = 90 + 300 + 5 + 1  # [STEM Timeout] + [Selenium Timeout] + [wait.afterWebpageLoad] + [wait.windowResize]
     # [Value in second] Wait between visit instance.
     beforeNextVisit: int = 5  # Based on Juarez et al. (2014)
@@ -66,8 +66,9 @@ class crawler:
     writeActivityInformation: bool = True
     # Run crawling activity in virtual display (headless browsing)
     useVirtualDisplay: bool = True
-    # Mobile and Tablet User-Agent string
-    mobileUserAgent: str = 'Mozilla/5.0 (Android 10; Mobile; rv:102.0) Gecko/102.0 Firefox/102.0' # Based on Tor Browser for Android 102.2.1-Release (12.0.5) 
+    # Tablet and mobile user-agent string
+    # Based on Tor Browser for Android 102.2.1-Release (12.0.5)
+    responsiveUserAgent: str = 'Mozilla/5.0 (Android 10; Mobile; rv:102.0) Gecko/102.0 Firefox/102.0'
     # [Value in pixel unit] Desktop screen size (Width, Height) in portrait-orientation
     screenSizeDesktop: tuple[int, int] = (1920, 1080)  # Based on: https://gs.statcounter.com/screen-resolution-stats/desktop/worldwide
     # [Value in pixel unit] Mobile screen size (Width, Height) in portrait-orientation
@@ -82,12 +83,12 @@ class crawler:
     visitStatus: const.status = const.status.PENDING
     # Modify torrc to include exit node selection
     setExitNode: bool = False
-    # Parameter to set exit node. !IMPORTANT: Must be set when SET_EXIT_NODE is enable
+    # Parameter to set exit node. !IMPORTANT: Must be set when crawler.setExitNode is enable
     exitNodeParam: tuple[str] = ('country', '{us}')
     # Config for torrc from config.json
-    torrc: dict = {}
+    torrc: dict[tuple] = {}
     # Preference for Tor Browser from config.json
-    browserPreferences: dict = {}
+    browserPreferences: dict[tuple] = {}
 
 
 class data:
@@ -98,7 +99,7 @@ class data:
     removeExistingLog: bool = False
     # Save webpage HTML file
     html: const.file = const.file.SAVE
-    # Will open Developer Tools window (separate window) & collect HAR file
+    # Will open Developer Tools window (separate window) & collect HTTP Archive file
     har: const.file = const.file.SAVE
     # Take the visible webpage screenshot(.visible.png)
     screenshotVisible: const.file = const.file.SAVE
@@ -145,7 +146,8 @@ class pcap:
     # Default localhost IP
     localhostIP: str = '127.0.0.1'
     # PCAP filtering rule
-    filteringRule: str = 'tcp and not host {} and not tcp port 22 and not tcp port 20'.format(localhostIP) # Based on https://github.com/webfp/tor-browser-crawler
+    filteringRule: str = 'tcp and not host {} and not tcp port 22 and not tcp port 20'.format(
+        localhostIP)  # Based on https://github.com/webfp/tor-browser-crawler
 
 
 class validate:
@@ -165,11 +167,11 @@ class validate:
     # Check for Tor-denied webpage
     webpageDenied: bool = True
     # Minimum number of packets in the captured pcapng file
-    minCapturedPackets: int = 50  # (Sirinam et al., 2018)
+    minCapturedPackets: int = 50  # Based on Sirinam et al. (2018)
     # [Value in byte] Minimum file size for .html file.
     minSizeHTML: int = 0
     # [Value in byte] Minimum file size for .png file.
-    minSizePNG: int = 0
+    minSizePNG: int = 1024 * 10  # Based on our testing, the generated PNG file is larger than this value unless it is a blank or empty screenshot
     # [Value in byte] Minimum file size for .har file.
     minSizeHAR: int = 0
     # [Value in byte] Minimum file size for .pcapng file.

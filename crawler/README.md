@@ -51,24 +51,25 @@ options:
 By default, the WFP-Collector stores all collected data files from the crawling activity inside the [output](../output/) folder. Suppose the user wants to save storage space. In that case, they can set the WFP-Collector to **compress** the collected files by adding the following options to the `config` object in [config.json](../config.json) file:
 
 ```
-"data.html": "SAVE_COMPRESS",
-"data.har": "SAVE_COMPRESS",
-"data.screenshotVisible": "SAVE_COMPRESS",
-"data.activity": "SAVE_COMPRESS",
-"data.visitLog": "SAVE_COMPRESS",
-"data.stemLog": "SAVE_COMPRESS",
-"data.tbdLog": "SAVE_COMPRESS",
-"pcap.data": "SAVE_COMPRESS",
+"pcap.data": "COMPRESS",
+"data.html": "COMPRESS",
+"data.har": "COMPRESS",
+"data.screenshotVisible": "COMPRESS",
+"data.activity": "COMPRESS",
+"data.visitLog": "COMPRESS_REMOVE_SUCCEED",
+"data.stemLog": "COMPRESS_REMOVE_SUCCEED",
+"data.tbdLog": "COMPRESS_REMOVE_SUCCEED"
+
 ```
 
-There are other possible file handling options as defined under the `file` class in [constants.py](constants.py).
+The `"COMPRESS"` option instructs the WFP-Collector to compress the collected file after completing a webpage visit. The `"COMPRESS_REMOVE_SUCCEED"` option has a similar effect but removes the file if the webpage visit is completed successfully without failure. By default, WFP-Collector removes the log files after a webpage visit has a `SUCCEED` status.  There are other possible file handling options as defined under the `file` class in [constants.py](constants.py).
 
-By default, WFP-Collector will save the visible webpage screenshot. If the user intends to capture a full webpage screenshot (including non-visible parts) add the following options to the `config` object in [config.json](../config.json) file: 
+By default, WFP-Collector will save the visible webpage screenshot. If the user intends to also capture a full webpage screenshot (including non-visible parts) add the following options to the `config` object in [config.json](../config.json) file: 
 
 ```
 "data.screenshotFull": "SAVE"
 ```
-If the user intends to compress the full webpage screenshot, change the `SAVE` value to `SAVE_COMPRESS`.
+If the user intends to compress the full webpage screenshot, change the `SAVE` value to `COMPRESS`.
 
 
 ## Filtering and Validation

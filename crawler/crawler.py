@@ -70,7 +70,7 @@ def execute_webpage_visit_activity(visitData, shareDict):
         # Mobile / Tablet preferences
         if visitData['mode'] == const.mode.MOBILE or visitData['mode'] == const.mode.TABLET:
             LOG.info('[{}_MODE]'.format(visitData['mode'].upper()))
-            browserPreferences['devtools.responsive.userAgent'] = config.crawler.mobileUserAgent
+            browserPreferences['devtools.responsive.userAgent'] = config.crawler.responsiveUserAgent
 
             if visitData['mode'] == const.mode.MOBILE:  # Mobile screen
                 browserPreferences['devtools.responsive.viewport.width'] = config.crawler.screenSizeMobile[0]

@@ -60,15 +60,15 @@ def check_captcha_webpage(webpageContent, visitData):
 
     # Check page title for known CAPTCHA keywords
     if "Attention Required! | Cloudflare" in visitData['pageTitle']:
-        return const.captcha.CAPT_CLOUDFLARE
+        return const.error.CAPT_CLOUDFLARE
     elif "Captcha Challenge" in visitData['pageTitle']:
-        return const.captcha.CAPT_HCAPTCHA
+        return const.error.CAPT_HCAPTCHA
     elif "Captcha" in visitData['pageTitle']:
-        return const.captcha.CAPT_IMUNIFY
+        return const.error.CAPT_IMUNIFY
     elif "Verify your identity" in visitData['pageTitle']:  # From walmart.com
-        return const.captcha.CAPT_SPECIFIC
+        return const.error.CAPT_SPECIFIC
     elif visitData['url'].lower() in visitData['pageTitle'].lower():  # Google & Amazon - The title has the URL value
-        return const.captcha.CAPT_SPECIFIC
+        return const.error.CAPT_SPECIFIC
 
     # No CAPTCHA was found
     return True

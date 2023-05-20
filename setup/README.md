@@ -66,10 +66,10 @@ NOTE: The Tor Browser path can be changed using `path.browser` option, and the G
 
 ```
 "cloud.enable": true,
-"cloud.uploadPath":"mycloudstorage:/WFP/Batch_A"
+"cloud.uploadPath":"mycloudstorage:/WFP"
 ```
 
-Note: The `mycloudstorage:` is the Rclone's remote cloud storage name, and the `/WFP/Batch_A` is the cloud storage's path for file upload.
+Note: The `mycloudstorage:` is the Rclone's remote cloud storage name, and the `/WFP` is the cloud storage's path for file upload.
 
 #### Configure Telegram Notification
 1. Create a Telegram Bot by referring to [Telegram Bot Docs](https://core.telegram.org/bots#how-do-i-create-a-bot).

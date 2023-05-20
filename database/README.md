@@ -45,7 +45,7 @@ options:
 ## CSV source file
 To create a visit database, a CSV source file is required. This CSV file contain list of visit name and webpage URL. You can change the list of URL by modifying [dfs_global_500.csv](dfs_global_500.csv) or providing an external CSV source file.
 
-NOTE: The CSV source file should not contain a header/title on the top.
+NOTE: The CSV source file should not contain a header or title line on the top.
 
 #### Visit name
 * A string represents the visit name.

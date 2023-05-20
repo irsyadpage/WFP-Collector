@@ -490,7 +490,7 @@ def process_collected_file(LOG, filePath, fileConfig, visitStatus, missingWarnin
         fileName = ntpath.basename(filePath)
         if fileConfig == const.file.SAVE:
             pass  # Do nothing
-        elif fileConfig == const.file.SAVE_COMPRESS:
+        elif fileConfig == const.file.COMPRESS:
             compress_file(LOG, filePath, fileName)
         elif fileConfig == const.file.COMPRESS_REMOVE_SUCCEED and visitStatus != const.status.SUCCEED:
             compress_file(LOG, filePath, fileName)
