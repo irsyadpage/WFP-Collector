@@ -9,11 +9,11 @@ import constants as const
 
 
 class main:
-    """ Main Crawling Activity Configurations """
+    """ Main crawling activity configurations """
     # Crawling activity name
-    label: str = ''
+    label: str = 'Batch_A'
     # Database filename (ending with ".json")
-    visitDatabaseFilename: str = ''
+    visitDatabaseFilename: str = 'visit_database.json'
     # Set the system hostname
     hostname: str = socket.gethostname()
     # Log filename for crawling activity
@@ -27,7 +27,7 @@ class main:
 
 
 class path:
-    """ Path Configurations """
+    """ File and directory path configurations """
     # [Directory Path] WFP-Collector project
     project: str = str(pathlib.Path(__file__).parent.parent.resolve())
     # [File Path] JSON configuration file
@@ -47,7 +47,7 @@ class path:
 
 
 class wait:
-    """ Waiting Time Configurations """
+    """ Waiting time configurations """
     # [Value in second] Delay time before invokes manage_crawling_activity()
     beforeStartCrawling: int = 0
     # [Value in second] To ensure browsing window sized correctly
@@ -61,13 +61,12 @@ class wait:
 
 
 class crawler:
-    """ Crawling Configurations """
+    """ Crawling environment configurations """
     # Write crawling activity information file
     writeActivityInformation: bool = True
     # Run crawling activity in virtual display (headless browsing)
     useVirtualDisplay: bool = True
-    # Tablet and mobile user-agent string
-    # Based on Tor Browser for Android 102.2.1-Release (12.0.5)
+    # Tablet and mobile user-agent string, based on Tor Browser for Android 102.2.1-Release (12.0.5)
     responsiveUserAgent: str = 'Mozilla/5.0 (Android 10; Mobile; rv:102.0) Gecko/102.0 Firefox/102.0'
     # [Value in pixel unit] Desktop screen size (Width, Height) in portrait-orientation
     screenSizeDesktop: tuple[int, int] = (1920, 1080)  # Based on: https://gs.statcounter.com/screen-resolution-stats/desktop/worldwide
@@ -92,7 +91,7 @@ class crawler:
 
 
 class data:
-    """ Browsing Data Collection Configurations """
+    """ Browsing data collection configurations """
     # Automatically create crawling data folder if not exist
     createDataFolder: bool = True
     # Remove log files from previous failed visit
@@ -128,7 +127,7 @@ class data:
 
 
 class pcap:
-    """ PCAP Capture Configurations """
+    """ Packet capture configurations """
     # Enable the pcap capture features
     data: const.file = const.file.SAVE
     # Define the network interface for packet capturing
@@ -151,7 +150,7 @@ class pcap:
 
 
 class validate:
-    """ Data Validation Configurations """
+    """ Data validation configurations """
     # Check for webpage's URL
     webpageURL: dict[str, bool] = {
         'protocol': True,
@@ -185,7 +184,7 @@ class validate:
 
 
 class cloud:
-    """ Cloud Upload Configurations """
+    """ Cloud upload configurations """
     # Enable data upload to the cloud
     enable: bool = False
     # [Directory Path] Cloud upload path. Please include the Rclone's remote cloud storage name
@@ -205,7 +204,7 @@ class cloud:
 
 
 class notification:
-    """ Telegram Notification Configurations """
+    """ Telegram notification configurations """
     # Enable Telegram notification using Telegram Bot API
     enable: bool = False
     # Telegram Bot Chat ID
