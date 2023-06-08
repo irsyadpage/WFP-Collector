@@ -1,5 +1,5 @@
 # WFP-Collector
-WFP-Collector: Automated Dataset Collector for Website Fingerprinting Evaluations.
+WFP-Collector: Automated Dataset Collection Framework for Website Fingerprinting Evaluations on Tor Browser.
 
 
 ## Description
